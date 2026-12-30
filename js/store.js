@@ -1,17 +1,18 @@
-// store.js — on-device data layer + metrics for the Gig Tracker.
-// All data lives in localStorage. No accounts, no server, fully private.
+// store.js — on-device data layer + metrics for Summit (income, savings goals,
+// milestones). All data lives in localStorage; cloud sync is optional.
+// The storage key keeps its original name so existing data carries over.
 
 const KEY = 'gigtracker.v1';
 
 export const PLATFORMS = {
-  flex: { id: 'flex', label: 'Amazon Flex', color: '#6aa8ff', short: 'Flex', jp: 'フレックス' },
-  doordash: { id: 'doordash', label: 'DoorDash', color: '#ff6b5f', short: 'Dasher', jp: 'ドアダッシュ' },
-  other: { id: 'other', label: 'Other', color: '#a78bfa', short: 'Other', jp: 'その他' },
+  flex: { id: 'flex', label: 'Amazon Flex', color: 'var(--flex)', short: 'Flex' },
+  doordash: { id: 'doordash', label: 'DoorDash', color: 'var(--doordash)', short: 'DoorDash' },
+  other: { id: 'other', label: 'Other gig', color: 'var(--other)', short: 'Other gig' },
 };
 
 // Amazon Flex block-length presets (hours) and block types.
 export const FLEX_BLOCK_PRESETS = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5];
-// Ordered slowest → fastest, matching JR train types (普通/快速/急行/特急).
+// Ordered slowest → fastest.
 export const FLEX_TAGS = ['Local', 'Rapid', 'Express', 'Rapid Express'];
 
 export const EXPENSE_CATEGORIES = [
@@ -28,9 +29,6 @@ const DEFAULT_DB = {
     // Set-aside % of net profit for self-employment + income tax. 25% is a
     // common rule-of-thumb starting point for gig drivers.
     taxRate: 0.25,
-    // Minimum acceptable rates for the "Worth it?" offer calculator.
-    minPerMile: 1.5,
-    minPerHour: 20,
     // Fuel auto-cost: shift fuel expense = miles / mpg × fuelPrice. Both editable
     // in Settings; a per-shift MPG can override the default vehicle MPG.
     fuelPrice: 3.50, // $/gallon
@@ -40,15 +38,19 @@ const DEFAULT_DB = {
   },
   shifts: [],   // { id, platform, date, hours, gross, tips, jobs, miles, notes, createdAt }
   expenses: [], // { id, date, category, amount, note, platform, linkedShiftId, createdAt }
-  trips: [],    // { id, date, miles, startedAt, endedAt, durationMs, fixes, linkedShiftId }
+  trips: [],    // past GPS drives, kept as mileage records (no new ones are made)
   incomes: [],  // manual non-gig income (e.g. TraceHaus): { id, date, source, amount, note, createdAt }
   plans: [],    // planned blocks/shifts: { id, date, platform, startTime, endTime, hours, tag, estimate, source, note, loggedType, loggedId, createdAt }
+  savings: [],    // savings goals: { id, name, target, by, createdAt }
+  deposits: [],   // money set aside: { id, goalId, date, amount, note, createdAt } (negative = taken out)
+  milestones: [], // { id, date, title, group, done, doneOn, link, createdAt }
 };
 
-// Campaign 350: earn $350/day, every day, 2026-09-12 → 2026-12-31.
-// Weekly ($2,450) and monthly (daily × days) goals are derived from `daily`;
-// hitting one early earns days off (see periodGoalStats).
-export const CAMPAIGN = { start: '2026-09-12', end: '2026-12-31', daily: 350 };
+// Weekly and monthly income goals. There is no daily goal: income is uneven, so
+// a quiet day costs nothing. Amounts live in settings.goals once changed; the
+// defaults are resolved when read (see getGoals), never written on their own,
+// so updating one device can't overwrite another device's choice.
+export const GOAL_DEFAULTS = { weekly: 1000, monthly: 4300, since: '2027-01-01' };
 
 let db = load();
 const listeners = new Set();
@@ -64,6 +66,9 @@ function coerce(parsed) {
     trips: parsed.trips || [],
     incomes: parsed.incomes || [],
     plans: parsed.plans || [],
+    savings: parsed.savings || [],
+    deposits: parsed.deposits || [],
+    milestones: parsed.milestones || [],
   };
 }
 
@@ -96,11 +101,19 @@ export function getRev() { return db.rev || 0; }
 // changes: [{ col: 'shifts'|'expenses'|'trips'|'incomes'|'plans'|'settings', id, data|null }]
 // data null = deleted there. Doesn't bump rev (it isn't a local edit).
 export const SYNC_COLS = ['shifts', 'expenses', 'trips', 'incomes', 'plans'];
+// Savings goals and milestones sync through their own cloud collection. App
+// versions before v37 delete record types they don't know from the shared one,
+// so these must never be written there.
+export const SUMMIT_COLS = ['savings', 'deposits', 'milestones'];
 export function applyRecords(changes) {
   if (!changes.length) return;
   for (const { col, id, data } of changes) {
-    if (col === 'settings') { if (data) db.settings = { ...DEFAULT_DB.settings, ...data }; continue; }
-    if (!SYNC_COLS.includes(col)) continue;
+    if (col === 'settings') {
+      // A device that hasn't set goals yet doesn't get to clear them here.
+      if (data) db.settings = { ...DEFAULT_DB.settings, ...(db.settings.goals ? { goals: db.settings.goals } : {}), ...data };
+      continue;
+    }
+    if (!SYNC_COLS.includes(col) && !SUMMIT_COLS.includes(col)) continue;
     const list = db[col];
     const i = list.findIndex((x) => x.id === id);
     if (!data) { if (i >= 0) list.splice(i, 1); continue; }
@@ -269,27 +282,9 @@ export function deleteExpense(id) {
   persist();
 }
 
-// ---- trips (GPS mileage log) ----
+// ---- trips (past GPS drives, kept as tax records) ----
 export function getTrips() {
   return [...db.trips].sort((a, b) => (b.startedAt || 0) - (a.startedAt || 0));
-}
-
-export function addTrip(data) {
-  const startedAt = data.startedAt || Date.now();
-  const trip = {
-    id: uid(),
-    date: data.date || isoDate(new Date(startedAt)),
-    miles: num(data.miles),
-    startedAt,
-    endedAt: data.endedAt || startedAt,
-    durationMs: data.durationMs || 0,
-    fixes: data.fixes || 0,
-    linkedShiftId: data.linkedShiftId || null,
-    createdAt: new Date().toISOString(),
-  };
-  db.trips.push(trip);
-  persist();
-  return trip;
 }
 
 export function deleteTrip(id) {
@@ -501,7 +496,7 @@ export function trajectory(fromISO, toISO, nowISO = todayISO()) {
 }
 
 // =====================================================================
-// Planning desk analytics (desktop): when do you actually earn best?
+// Planning desk analytics (desktop): which open slots usually pay
 // =====================================================================
 const toMinutes = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 const fromMinutes = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
@@ -550,22 +545,6 @@ export function hourlyHeat({ platform = 'all', days = 90, net = false } = {}, no
   };
 }
 
-// Expected $/hr for a slot (weekday × clock span) on a platform, from the heat
-// map; falls back to your overall recent rate when the slot has no history.
-// Your own scale for a heat map, by percentile rank among the cells that
-// have data — level 4 ("best") is your top fifth whatever you earn. Tied
-// rates share the lower level, so a flat week doesn't light up everything.
-// level(rate) → -1 (no data) … 4; bands[L] = [min, max] $/hr in that level.
-export function heatScale(heat) {
-  const xs = heat.cells.flat().map((c) => c.rate).filter((r) => r != null).sort((a, b) => a - b);
-  const n = xs.length;
-  const below = (r) => { let lo = 0, hi = n; while (lo < hi) { const m = (lo + hi) >> 1; if (xs[m] < r) lo = m + 1; else hi = m; } return lo; };
-  const level = (r) => (r == null || !n ? -1 : Math.min(4, Math.floor((5 * below(r)) / Math.max(1, n - 1))));
-  const bands = [null, null, null, null, null];
-  for (const r of xs) { const L = level(r); bands[L] = bands[L] ? [bands[L][0], r] : [r, r]; }
-  return { level, bands, n };
-}
-
 // Average $/hr over a clock span from a precomputed heat map, or null when
 // less than half the span has history.
 export function rateFromHeat(heat, dateISO, startTime, endTime) {
@@ -586,14 +565,6 @@ export function estimateHeat(platform, nowISO = todayISO()) {
   return h.timed ? h : hourlyHeat({ platform, days: 0 }, nowISO);
 }
 
-// Expected $/hr for a slot (weekday × clock span) on a platform, from the heat
-// map; falls back to your overall recent rate when the slot has no history.
-export function slotRate(dateISO, startTime, endTime, platform, nowISO = todayISO()) {
-  const fallback = suggestedRate(platform === 'income' ? 'other' : platform, nowISO);
-  if (platform === 'income') return { rate: fallback, fromSlot: false };
-  const r = rateFromHeat(estimateHeat(platform, nowISO), dateISO, startTime, endTime);
-  return r != null ? { rate: r, fromSlot: true } : { rate: fallback, fromSlot: false };
-}
 // Amazon Flex's standard block rate. Planned Flex blocks are estimated at this
 // flat rate; other platforms get no automatic estimate (averages from your
 // history weren't close enough to be useful) — type one if you want it.
@@ -640,10 +611,7 @@ export function deskWeek(weekStartISO, nowISO = todayISO()) {
   const isCurrent = nowISO >= weekStartISO && nowISO <= end;
   let goal;
   if (isCurrent) goal = weeklyGoalStats(nowISO).goal;
-  else {
-    const inCampaign = dates.filter((d) => d >= CAMPAIGN.start && d <= CAMPAIGN.end).length;
-    goal = CAMPAIGN.daily * (inCampaign || 7);
-  }
+  else goal = getGoals().weekly;
   const days = dates.map((d) => {
     const actual = actualMap.get(d) || 0;
     const planned = plannedMap.get(d) || 0;
@@ -747,34 +715,6 @@ export function copyWeekPlans(fromWeekISO, toWeekISO) {
   return ids;
 }
 
-// ---- bulk import ----
-export function importShifts(rows) {
-  let added = 0;
-  for (const r of rows) {
-    if (!r.date) continue;
-    addShiftQuiet(r);
-    added += 1;
-  }
-  persist();
-  return added;
-}
-
-function addShiftQuiet(data) {
-  const shift = normalizeShift({ id: uid(), createdAt: new Date().toISOString(), ...data });
-  db.shifts.push(shift);
-  // Prefer an explicit imported fuel figure; otherwise auto-compute from MPG.
-  const fuel = (data.fuel && Number(data.fuel) > 0) ? Number(data.fuel) : fuelCostFor(shift);
-  if (fuel > 0) {
-    db.expenses.push({
-      id: uid(), date: shift.date, category: 'Fuel', amount: fuel,
-      note: (data.fuel && Number(data.fuel) > 0) ? 'Imported' : 'Auto (miles ÷ MPG × fuel price)',
-      platform: shift.platform, linkedShiftId: shift.id,
-      createdAt: new Date().toISOString(),
-    });
-  }
-  return shift;
-}
-
 // ---- export / import full backup ----
 export function exportJSON() {
   return JSON.stringify(db, null, 2);
@@ -789,6 +729,9 @@ export function importJSON(text, { merge = false } = {}) {
     db.trips.push(...(incoming.trips || []));
     db.incomes.push(...(incoming.incomes || []).map(normalizeIncome));
     db.plans.push(...(incoming.plans || []).map(normalizePlan));
+    db.savings.push(...(incoming.savings || []).map(normalizeSaving));
+    db.deposits.push(...(incoming.deposits || []).map(normalizeDeposit));
+    db.milestones.push(...(incoming.milestones || []).map(normalizeMilestone));
   } else {
     db = {
       ...structuredClone(DEFAULT_DB),
@@ -799,6 +742,9 @@ export function importJSON(text, { merge = false } = {}) {
       trips: incoming.trips || [],
       incomes: (incoming.incomes || []).map(normalizeIncome),
       plans: (incoming.plans || []).map(normalizePlan),
+      savings: (incoming.savings || []).map(normalizeSaving),
+      deposits: (incoming.deposits || []).map(normalizeDeposit),
+      milestones: (incoming.milestones || []).map(normalizeMilestone),
     };
   }
   persist();
@@ -893,24 +839,6 @@ export function flexByTag(shifts) {
   });
 }
 
-// "Worth it?" — grade a delivery offer against your minimum acceptable rates.
-export function offerVerdict(pay, miles, minutes, settings = db.settings) {
-  pay = num(pay); miles = num(miles); minutes = num(minutes);
-  if (!(pay > 0) || !(miles > 0)) return { valid: false };
-  const minPerMile = num(settings.minPerMile) || 1.5;
-  const minPerHour = num(settings.minPerHour) || 20;
-  const perMile = pay / miles;
-  const perHour = minutes > 0 ? pay / (minutes / 60) : 0;
-  const mileOK = perMile >= minPerMile;
-  const hourOK = minutes > 0 ? perHour >= minPerHour : null;
-  let verdict;
-  if (hourOK === null) verdict = mileOK ? 'take' : 'skip';
-  else if (mileOK && hourOK) verdict = 'take';
-  else if (!mileOK && !hourOK) verdict = 'skip';
-  else verdict = 'marginal';
-  return { valid: true, perMile, perHour, minPerMile, minPerHour, mileOK, hourOK, verdict };
-}
-
 // Year-end tax summary (estimate). Combines gig income + manual (e.g. TraceHaus)
 // income; standard mileage deduction vs actual expenses; estimated tax + quarterly.
 export function taxSummary(year) {
@@ -947,7 +875,7 @@ export function dataYears() {
 }
 
 // =====================================================================
-// Campaign 350
+// Income by day
 // =====================================================================
 
 // One map of date(ISO) -> total income that day (gig shift income + manual).
@@ -983,59 +911,37 @@ function daysInclusive(aISO, bISO) {
   return Math.floor((b - a) / 86400000) + 1;
 }
 
-// Full Campaign 350 status as of `nowISO` (defaults to today), computed from
-// the real date — nothing hardcoded except the campaign window/goal.
-export function campaignStats(nowISO = todayISO()) {
-  const { start, end, daily } = CAMPAIGN;
-  const totalDays = daysInclusive(start, end);   // 111
-  const totalGoal = totalDays * daily;           // 38,850
-  const started = nowISO >= start;
-  const ended = nowISO > end;
-  const throughISO = ended ? end : (started ? nowISO : start);
-  const daysElapsed = started ? daysInclusive(start, throughISO) : 0; // incl. today
-  const daysRemaining = ended ? 0 : daysInclusive(started ? nowISO : start, end); // incl. today
-  const goalToDate = daysElapsed * daily;
+// ---- Weekly / monthly goals with day-off roll-over ----
+//
+// Every period starts from the goal you set. Once the running total meets it,
+// the rest of the period's days are EARNED DAYS OFF. Income logged on an earned
+// day off is "banked" and rolls over, lowering the NEXT period's goal (week →
+// next week, month → next month). If the carry exceeds a whole period's goal,
+// the excess keeps rolling forward. Falling short never raises a later goal.
+//
+// The chain starts at the period holding `since` (Jan 1 2027, or the period in
+// which you last changed that goal), so older income never leaks into it.
 
-  const m = incomeByDateMap();
-  let earnedToDate = 0;
-  for (const [d, v] of m) if (d >= start && d <= throughISO) earnedToDate += v;
-
-  const remainingGoal = Math.max(0, totalGoal - earnedToDate);
-  const requiredPace = daysRemaining > 0 ? remainingGoal / daysRemaining : 0;
-  const ahead = earnedToDate - goalToDate; // + = ahead of the $350/day line
-
-  const todayTotal = m.get(nowISO) || 0;
-  const todayHit = todayTotal >= daily;
-
-  // Streak: consecutive $350+ days counting back from today. If today hasn't
-  // hit yet, count back from yesterday so an in-progress day doesn't zero it.
-  let streak = 0;
-  const startD = new Date(start + 'T00:00:00');
-  const cur = new Date(nowISO + 'T00:00:00');
-  if ((m.get(isoDate(cur)) || 0) < daily) cur.setDate(cur.getDate() - 1);
-  while (cur >= startD) {
-    if ((m.get(isoDate(cur)) || 0) >= daily) { streak += 1; cur.setDate(cur.getDate() - 1); }
-    else break;
-  }
-
+export function getGoals() {
+  const g = db.settings.goals || {};
   return {
-    start, end, daily, totalDays, totalGoal,
-    started, ended, daysElapsed, daysRemaining,
-    todayTotal, todayHit,
-    earnedToDate, goalToDate, ahead,
-    remainingGoal, requiredPace, behindPace: requiredPace > daily,
-    streak,
+    weekly: num(g.weekly) || GOAL_DEFAULTS.weekly,
+    monthly: num(g.monthly) || GOAL_DEFAULTS.monthly,
+    weeklySince: g.weeklySince || GOAL_DEFAULTS.since,
+    monthlySince: g.monthlySince || GOAL_DEFAULTS.since,
   };
 }
 
-// ---- Weekly / monthly goals with day-off roll-over ----
-//
-// Each period's base goal is $350 × its days inside the campaign window (a full
-// week = $2,450; September, which starts 9/12, = 19 days = $6,650). Once the
-// running total meets the goal, the rest of the period's days are EARNED DAYS
-// OFF. Income logged on an earned day off is "banked" and rolls over, lowering
-// the NEXT period's goal (week → next week, month → next month). If the carry
-// exceeds a whole period's goal, the excess keeps rolling forward.
+// kind: 'week' | 'month'. The new amount applies from the current period on.
+export function setGoal(kind, amount, nowISO = todayISO()) {
+  const v = Math.round(num(amount));
+  if (!(v > 0)) return false;
+  const key = kind === 'month' ? 'monthly' : 'weekly';
+  if (getGoals()[key] === v) return true;
+  const since = nowISO < GOAL_DEFAULTS.since ? GOAL_DEFAULTS.since : periodBounds(kind, nowISO).start;
+  updateSettings({ goals: { ...(db.settings.goals || {}), [key]: v, [`${key}Since`]: since } });
+  return true;
+}
 
 function addDaysISO(iso, n) {
   const d = new Date(iso + 'T00:00:00');
@@ -1053,24 +959,18 @@ function periodBounds(kind, iso) {
   return { start, end: addDaysISO(start, 6) };
 }
 
-// Clip a period to the campaign window; outside the campaign, use it as-is.
-function clipToCampaign(b) {
-  const start = b.start < CAMPAIGN.start ? CAMPAIGN.start : b.start;
-  const end = b.end > CAMPAIGN.end ? CAMPAIGN.end : b.end;
-  return start <= end ? { start, end } : b;
-}
-
 function periodGoalStats(kind, nowISO = todayISO()) {
-  const { daily } = CAMPAIGN;
+  const goals = getGoals();
+  const baseGoal = kind === 'month' ? goals.monthly : goals.weekly;
+  const since = kind === 'month' ? goals.monthlySince : goals.weeklySince;
   const m = incomeByDateMap();
-  // Walk the roll-over chain from the period containing the campaign start (or
-  // now, if earlier) up to the period containing `nowISO`.
-  let full = periodBounds(kind, nowISO < CAMPAIGN.start ? nowISO : CAMPAIGN.start);
+  // Walk the roll-over chain from the period containing `since` (or now, if
+  // earlier) up to the period containing `nowISO`.
+  let full = periodBounds(kind, nowISO < since ? nowISO : since);
   let carryIn = 0;
   for (;;) {
-    const p = clipToCampaign(full);
+    const p = full;
     const totalDays = daysInclusive(p.start, p.end);
-    const baseGoal = daily * totalDays;
     const goal = Math.max(0, baseGoal - carryIn);
     const excess = Math.max(0, carryIn - baseGoal);
     const isCurrent = nowISO >= full.start && nowISO <= full.end;
@@ -1087,8 +987,7 @@ function periodGoalStats(kind, nowISO = todayISO()) {
     }
 
     if (isCurrent) {
-      const clampedNow = nowISO < p.start ? p.start : nowISO > p.end ? p.end : nowISO;
-      const daysElapsed = daysInclusive(p.start, clampedNow);
+      const daysElapsed = daysInclusive(p.start, nowISO);
       const daysLeft = totalDays - daysElapsed; // days remaining after today
       const met = earned >= goal;
       const remaining = Math.max(0, goal - earned);
@@ -1097,7 +996,7 @@ function periodGoalStats(kind, nowISO = todayISO()) {
       // find the day the plan would reach the goal.
       const plannedMap = plannedByDateMap(nowISO);
       let planned = 0, cum = earned, projMetOn = met ? metOn : null;
-      for (let d = clampedNow; d <= p.end; d = addDaysISO(d, 1)) {
+      for (let d = nowISO; d <= p.end; d = addDaysISO(d, 1)) {
         const v = plannedMap.get(d) || 0;
         planned += v; cum += v;
         if (projMetOn === null && cum >= goal) projMetOn = d;
@@ -1111,12 +1010,11 @@ function periodGoalStats(kind, nowISO = todayISO()) {
       return {
         planned, projected, projMet, projMetOn, projDaysOff,
         shortfall: Math.max(0, goal - projected),
-        kind, daily, start: p.start, end: p.end, totalDays,
+        kind, start: p.start, end: p.end, totalDays,
         baseGoal, carryIn, goal, earned,
         daysElapsed, daysLeft, met, metOn, remaining,
-        perDayNeeded: met ? 0 : remaining / (daysLeft + 1), // counting today
         daysOff: met ? daysLeft : 0,                         // after today
-        todayOff: met && metOn < clampedNow,                 // met before today
+        todayOff: met && metOn < nowISO,                 // met before today
         banked,                                              // rolls into next period
         pct: goal > 0 ? Math.min(100, (earned / goal) * 100) : 100,
       };
@@ -1128,6 +1026,135 @@ function periodGoalStats(kind, nowISO = todayISO()) {
 
 export function weeklyGoalStats(nowISO = todayISO()) { return periodGoalStats('week', nowISO); }
 export function monthlyGoalStats(nowISO = todayISO()) { return periodGoalStats('month', nowISO); }
+
+// Running total through a week or month, for the climb on Home: one point per
+// day. `earned` stops at today; `planned` carries on from there with open plans.
+export function climb(kind, nowISO = todayISO()) {
+  const g = periodGoalStats(kind, nowISO);
+  const actual = incomeByDateMap();
+  const plans = plannedByDateMap(nowISO);
+  const days = [];
+  let earned = 0, projected = 0;
+  for (let d = g.start; d <= g.end; d = addDaysISO(d, 1)) {
+    const a = d <= nowISO ? actual.get(d) || 0 : 0;
+    earned += a;
+    projected += a + (plans.get(d) || 0);
+    days.push({ date: d, day: a, earned: d <= nowISO ? earned : null, projected: d >= nowISO ? projected : null });
+  }
+  return { ...g, days };
+}
+
+// =====================================================================
+// Savings goals, money set aside, milestones
+// =====================================================================
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const isoOr = (v, fallback = '') => (ISO_DATE.test(v || '') ? v : fallback);
+const cents = (v) => Math.round(num(v) * 100) / 100;
+
+function normalizeSaving(g) {
+  return {
+    id: g.id, name: (g.name || '').trim() || 'Savings', target: Math.max(0, cents(g.target)),
+    by: isoOr(g.by), createdAt: g.createdAt || new Date().toISOString(),
+  };
+}
+function normalizeDeposit(d) {
+  return {
+    id: d.id, goalId: d.goalId || '', date: isoOr(d.date, todayISO()), amount: cents(d.amount),
+    note: d.note || '', createdAt: d.createdAt || new Date().toISOString(),
+  };
+}
+function normalizeMilestone(m) {
+  return {
+    id: m.id, date: isoOr(m.date), title: (m.title || '').trim(), group: (m.group || '').trim(),
+    done: !!m.done, doneOn: m.done ? isoOr(m.doneOn) : '',
+    // The matching item on another dashboard, and the state both last agreed on.
+    link: m.link || '', linkDone: !!m.linkDone,
+    createdAt: m.createdAt || new Date().toISOString(),
+  };
+}
+
+// Savings goals with what's in them: { …goal, saved, left, pct, perMonth }.
+// perMonth = what each month needs to bring, from now to the `by` date.
+export function getSavings(nowISO = todayISO()) {
+  const sums = new Map();
+  for (const d of db.deposits) sums.set(d.goalId, (sums.get(d.goalId) || 0) + num(d.amount));
+  return db.savings.map((g) => {
+    const saved = cents(sums.get(g.id) || 0);
+    const left = Math.max(0, cents(g.target - saved));
+    const months = g.by && g.by > nowISO ? Math.max(1, daysInclusive(nowISO, g.by) / 30.44) : 0;
+    return { ...g, saved, left, pct: g.target > 0 ? Math.max(0, Math.min(100, (saved / g.target) * 100)) : 0, perMonth: months ? left / months : 0 };
+  }).sort((a, b) => (a.by || '9').localeCompare(b.by || '9') || a.createdAt.localeCompare(b.createdAt));
+}
+export function addSaving(data) {
+  const g = normalizeSaving({ ...data, id: data.id || uid() });
+  db.savings.push(g); persist(); return g;
+}
+export function updateSaving(id, data) {
+  const i = db.savings.findIndex((g) => g.id === id);
+  if (i === -1) return null;
+  db.savings[i] = normalizeSaving({ ...db.savings[i], ...data });
+  persist(); return db.savings[i];
+}
+export function deleteSaving(id) {
+  db.savings = db.savings.filter((g) => g.id !== id);
+  db.deposits = db.deposits.filter((d) => d.goalId !== id);
+  persist();
+}
+export function getDeposits(goalId) {
+  return db.deposits.filter((d) => !goalId || d.goalId === goalId)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
+}
+export function addDeposit(data) {
+  const d = normalizeDeposit({ ...data, id: data.id || uid() });
+  db.deposits.push(d); persist(); return d;
+}
+export function deleteDeposit(id) { db.deposits = db.deposits.filter((d) => d.id !== id); persist(); }
+
+// Milestones in date order; undated ones last.
+export function getMilestones() {
+  return [...db.milestones].sort((a, b) => (a.date || '9').localeCompare(b.date || '9') || a.title.localeCompare(b.title));
+}
+export function addMilestone(data) {
+  const m = normalizeMilestone({ ...data, id: data.id || uid() });
+  db.milestones.push(m); persist(); return m;
+}
+export function updateMilestone(id, data) {
+  const i = db.milestones.findIndex((m) => m.id === id);
+  if (i === -1) return null;
+  db.milestones[i] = normalizeMilestone({ ...db.milestones[i], ...data });
+  persist(); return db.milestones[i];
+}
+export function setMilestoneDone(id, done, nowISO = todayISO()) { return updateMilestone(id, { done, doneOn: done ? nowISO : '' }); }
+export function deleteMilestone(id) { db.milestones = db.milestones.filter((m) => m.id !== id); persist(); }
+
+// "Add several": one line each, fields split by |.
+//   2027-03-15 | Group | Title            → a milestone
+//   save | Name | 5000 | 2027-08-01       → a savings goal (the date is optional)
+// A line that matches something already there (same link, or same title; same
+// name for savings) updates it, so pasting an edited list twice is safe.
+export function addSummitLines(text) {
+  const out = { milestones: 0, savings: 0, updated: 0, bad: [] };
+  for (const raw of String(text || '').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const f = line.split('|').map((x) => x.trim());
+    if (/^save$/i.test(f[0])) {
+      const target = num(f[2]);
+      if (!f[1] || !(target > 0) || (f[3] && !ISO_DATE.test(f[3]))) { out.bad.push(line); continue; }
+      const old = db.savings.find((g) => g.name.toLowerCase() === f[1].toLowerCase());
+      const rec = normalizeSaving({ ...(old || { id: uid() }), name: f[1], target, by: f[3] || (old ? old.by : '') });
+      if (old) { db.savings[db.savings.indexOf(old)] = rec; out.updated++; } else { db.savings.push(rec); out.savings++; }
+      continue;
+    }
+    const [date, group, title, link = ''] = f;
+    if (!ISO_DATE.test(date) || !title) { out.bad.push(line); continue; }
+    const old = db.milestones.find((m) => (link && m.link === link) || m.title.toLowerCase() === title.toLowerCase());
+    const rec = normalizeMilestone({ ...(old || { id: uid() }), date, group, title, ...(link ? { link } : {}) });
+    if (old) { db.milestones[db.milestones.indexOf(old)] = rec; out.updated++; } else { db.milestones.push(rec); out.milestones++; }
+  }
+  if (out.milestones || out.savings || out.updated) persist();
+  return out;
+}
 
 // ---- date helpers ----
 export function todayISO() {

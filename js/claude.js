@@ -6,11 +6,10 @@
 //     can be switched on and off in Settings → Claude
 //
 // A plugin is a plain object:
-//   { id, name, jp, blurb,            // shown in Settings → Claude
+//   { id, name, blurb,                // shown in Settings → Claude
 //     slot,                           // optional: the view it adds a card to ('trends', …)
 //     render(card, ctx) }             // fills that card; called whenever the view is shown
-// Plugins without a slot are built-in behaviours that just read isEnabled(id)
-// (screenshot reading is one). Register with registerPlugin(); see
+// Register with registerPlugin(); see
 // js/plugins/weekly-summary.js for a complete example.
 //
 // The SDK itself is only downloaded the first time Claude is actually asked.
@@ -59,16 +58,16 @@ export async function ask({ images = [], system, prompt, schema, effort = 'low' 
       messages: [{ role: 'user', content: [...images, { type: 'text', text: prompt }] }],
     });
   } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError) throw new Error('Your Anthropic API key wasn’t accepted — check it in Settings → Claude.');
-    if (e instanceof Anthropic.PermissionDeniedError) throw new Error('This API key isn’t allowed to use Claude — check it in the Anthropic Console.');
-    if (e instanceof Anthropic.RateLimitError) throw new Error('Claude is busy right now (rate limit) — try again in a minute.');
-    if (e instanceof Anthropic.BadRequestError && /credit/i.test(e.message)) throw new Error('Your Anthropic account is out of credit — add some in the Anthropic Console (Billing).');
-    if (e instanceof Anthropic.APIConnectionError) throw new Error('Couldn’t reach Claude — check your connection and try again.');
+    if (e instanceof Anthropic.AuthenticationError) throw new Error('Your Anthropic API key wasn’t accepted. Check it in Settings → Claude.');
+    if (e instanceof Anthropic.PermissionDeniedError) throw new Error('This API key isn’t allowed to use Claude. Check it in the Anthropic Console.');
+    if (e instanceof Anthropic.RateLimitError) throw new Error('Claude is busy right now (rate limit). Try again in a minute.');
+    if (e instanceof Anthropic.BadRequestError && /credit/i.test(e.message)) throw new Error('Your Anthropic account is out of credit. Add some in the Anthropic Console (Billing).');
+    if (e instanceof Anthropic.APIConnectionError) throw new Error('Couldn’t reach Claude. Check your connection and try again.');
     if (e instanceof Anthropic.APIError) throw new Error(`Claude couldn’t do that (${e.status || 'error'}): ${e.message}`);
     throw e;
   }
   if (res.stop_reason === 'refusal') throw new Error('Claude declined to answer this.');
-  if (res.stop_reason === 'max_tokens') throw new Error('The answer was cut off — try again.');
+  if (res.stop_reason === 'max_tokens') throw new Error('The answer was cut off. Try again.');
   const text = res.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
   return JSON.parse(text);
 }
@@ -78,7 +77,7 @@ export async function testKey() {
   const { Anthropic, api } = await client();
   try { await api.models.retrieve(MODEL); return true; } catch (e) {
     if (e instanceof Anthropic.AuthenticationError) throw new Error('That key wasn’t accepted.');
-    if (e instanceof Anthropic.APIConnectionError) throw new Error('Couldn’t reach Anthropic — check your connection.');
+    if (e instanceof Anthropic.APIConnectionError) throw new Error('Couldn’t reach Anthropic. Check your connection.');
     throw new Error(e.message || String(e));
   }
 }
@@ -128,7 +127,7 @@ export function renderFeatureList(host, escapeHtml = (s) => s) {
   host.innerHTML = registry.map((p) => `
     <label class="cf-row">
       <input type="checkbox" data-feature="${p.id}"${isEnabled(p.id) ? ' checked' : ''} />
-      <span class="cf-text"><b>${escapeHtml(p.name)}</b> <span class="cf-jp">${escapeHtml(p.jp || '')}</span>
+      <span class="cf-text"><b>${escapeHtml(p.name)}</b>
         <small class="muted">${escapeHtml(p.blurb || '')}</small></span>
     </label>`).join('');
   host.querySelectorAll('input[data-feature]').forEach((c) => c.addEventListener('change', () => setEnabled(c.dataset.feature, c.checked)));

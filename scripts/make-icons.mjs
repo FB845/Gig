@@ -5,30 +5,28 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { CHROME } from './browser.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const EXE = process.env.CHROMIUM || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
 const logo = fs.readFileSync(path.join(root, 'icons/logo.svg'), 'utf8');
 const glyph = fs.readFileSync(path.join(root, 'icons/glyph.svg'), 'utf8');
 
-// size: px · radius: corner rounding (0 = square, full bleed) · safe: content
-// scale (maskable icons keep the mark in the middle 80%) · dots: unlit-dot
-// texture (dropped at tiny sizes where it turns to noise).
+// file, pixels, corner rounding (0 is square and full bleed), and content scale:
+// maskable icons keep the mark in the middle 80%.
 const JOBS = [
-  ['icons/icon-512.png', 512, 0.2237, 1, true],
-  ['icons/icon-192.png', 192, 0.2237, 1, true],
-  ['icons/icon-maskable-512.png', 512, 0, 0.8, true],
-  ['icons/icon-maskable-192.png', 192, 0, 0.8, true],
-  ['icons/apple-touch-icon.png', 180, 0, 1, true],
-  ['icons/favicon-32.png', 32, 0.18, 1, false],
-  ['raycast/assets/icon.png', 512, 0.2237, 1, true],
+  ['icons/icon-512.png', 512, 0.2237, 1],
+  ['icons/icon-192.png', 192, 0.2237, 1],
+  ['icons/icon-maskable-512.png', 512, 0, 0.8],
+  ['icons/icon-maskable-192.png', 192, 0, 0.8],
+  ['icons/apple-touch-icon.png', 180, 0, 1],
+  ['icons/favicon-32.png', 32, 0.18, 1],
+  ['raycast/assets/icon.png', 512, 0.2237, 1],
 ];
 
-const browser = await chromium.launch({ executablePath: EXE });
+const browser = await chromium.launch({ executablePath: CHROME });
 const page = await browser.newPage({ deviceScaleFactor: 1 });
-for (const [out, size, radius, safe, dots] of JOBS) {
+for (const [out, size, radius, safe] of JOBS) {
   let svg = logo.replace('<svg ', `<svg width="${size}" height="${size}" `);
-  if (!dots) svg = svg.replace(/<rect class="dots"[^>]*\/>/, '');
   if (safe !== 1) svg = svg.replace('<g class="mark">', `<g class="mark" transform="translate(${256 * (1 - safe)} ${256 * (1 - safe)}) scale(${safe})">`);
   await page.setViewportSize({ width: size, height: size });
   await page.setContent(`<html><body style="margin:0;background:transparent"><div style="width:${size}px;height:${size}px;border-radius:${radius * size}px;overflow:hidden">${svg}</div></body></html>`);
