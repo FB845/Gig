@@ -4,7 +4,7 @@
 // single reload always gets the latest version when you're online, falling back
 // to cache when offline. CACHE-FIRST for static images/icons (they rarely change
 // and this keeps things fast). Bump CACHE on every release to purge old files.
-const CACHE = 'gig-tracker-v36';
+const CACHE = 'gig-tracker-v37';
 const ASSETS = [
   './',
   './index.html',
@@ -12,14 +12,11 @@ const ASSETS = [
   './js/app.js',
   './js/store.js',
   './js/charts.js',
-  './js/parse.js',
-  './js/ocr.js',
-  './js/geo.js',
-  './js/sync.js', './js/firebase-config.js', './js/desk.js', './js/besthours.js',
-  './js/calendar.js', './js/time24.js', './js/vision.js', './js/claude.js', './js/plugins/weekly-summary.js',
-  './fonts/DotGothic16-subset.woff2',
-  './fonts/Silkscreen-Regular.woff2',
-  './fonts/Silkscreen-Bold.woff2',
+  './js/summit.js',
+  './js/sync.js', './js/firebase-config.js', './js/desk.js', './js/time24.js',
+  './js/claude.js', './js/plugins/weekly-summary.js',
+  './fonts/Archivo-wide-latin.woff2',
+  './fonts/IBMPlexSans-latin.woff2',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -53,8 +50,6 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // Never intercept the OCR engine (large, cross-origin) — go straight to network.
-  if (url.hostname.includes('jsdelivr') || url.hostname.includes('tesseract')) return;
   // Firebase SDK (versioned, immutable URLs): cache-first, so cloud sync can
   // start — and flush edits made offline — even when the app opens offline.
   if (url.hostname === 'www.gstatic.com' && url.pathname.startsWith('/firebasejs/')) {

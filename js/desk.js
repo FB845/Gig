@@ -1,10 +1,9 @@
-// desk.js — the desktop Planning desk (GT07 計画): a week timetable you plan on
-// by dragging, shaded by when you actually earn best, with "fill the gap"
-// suggestions for the weekly goal.
+// desk.js — the desktop Plan desk: a week timetable you plan on by dragging,
+// with "fill the gap" suggestions for the weekly goal.
 //
 // Plans are ordinary planner records (store.addPlan/updatePlan), so the phone's
-// Log → Plan list, Campaign 350's trajectory and cloud sync all see the same
-// blocks. Logged shifts/incomes with clock times show as solid blocks.
+// Log, Plan list, the Goals view and cloud sync all see the same blocks. Logged
+// shifts/incomes with clock times show as solid blocks.
 import * as store from './store.js';
 import { T24_ATTRS } from './time24.js';
 
@@ -13,14 +12,13 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const ROW = 32;     // px per hour
 const SNAP = 15;    // minutes
 const MIN_LEN = 30; // shortest block, minutes
-const DOW_JP = ['日', '月', '火', '水', '木', '金', '土'];
 const DOW_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const PCOL = { flex: '#6aa8ff', doordash: '#ff6b5f', other: '#a78bfa', income: '#e8f1ff' };
-const PNAME = { flex: 'Amazon Flex', doordash: 'DoorDash', other: 'Other', income: 'Income' };
+const PCOL = { flex: 'var(--flex)', doordash: 'var(--doordash)', other: 'var(--other)', income: 'var(--income)' };
+const PNAME = { flex: 'Amazon Flex', doordash: 'DoorDash', other: 'Other gig', income: 'Income' };
 const PLATS = ['flex', 'doordash', 'other'];
 
 let C = null; // helpers from app.js
-const st = { week: null, heat: true, sel: null, undo: [], range: [6, 24], drag: null, flash: null, cache: null };
+const st = { week: null, sel: null, undo: [], range: [6, 24], drag: null, cache: null };
 
 const weekStartOf = (iso) => store.isoDate(store.startOfWeek(new Date(iso + 'T00:00:00')));
 const addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return store.isoDate(d); };
@@ -34,13 +32,11 @@ const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMin
 export function initDesk(ctx) {
   C = ctx;
   st.week = weekStartOf(store.todayISO());
-  try { st.heat = localStorage.getItem('gigtracker.deskHeat') !== '0'; } catch { /* ignore */ }
 
   $('#desk-prev').addEventListener('click', () => goWeek(-1));
   $('#desk-next').addEventListener('click', () => goWeek(1));
   $('#desk-today').addEventListener('click', () => { st.week = weekStartOf(store.todayISO()); renderDesk(); });
   $('#desk-copy').addEventListener('click', copyLastWeek);
-  $$('#desk-heat-seg .seg').forEach((b) => b.addEventListener('click', () => setHeat(b.dataset.heat === '1')));
 
   const grid = $('#desk-grid');
   grid.addEventListener('pointerdown', onPointerDown);
@@ -69,20 +65,7 @@ export function initDesk(ctx) {
   document.addEventListener('keydown', onKey);
 }
 
-// Open the desk on the week containing `date`, highlighting an hour (from the
-// best-hours heat map's "Plan this slot").
-export function focusSlot(date, hour) {
-  st.week = weekStartOf(date);
-  st.flash = { date, min: hour * 60 };
-  C.showView('desk');
-}
-
 function goWeek(n) { st.week = addDays(st.week, 7 * n); st.sel = null; renderDesk(); }
-function setHeat(on) {
-  st.heat = on;
-  try { localStorage.setItem('gigtracker.deskHeat', on ? '1' : '0'); } catch { /* ignore */ }
-  renderDesk();
-}
 
 // ---------------------------------------------------------------------------
 // Data for the visible week
@@ -93,7 +76,7 @@ function buildCache() {
   const counts = {};
   for (const s of store.getShifts()) counts[s.platform] = (counts[s.platform] || 0) + 1;
   const usual = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0] || 'flex';
-  return { heats, all, usual, scale: store.heatScale(all) };
+  return { heats, all, usual };
 }
 
 // Expected pay for a slot: Flex at the standard block rate, else none.
@@ -171,9 +154,8 @@ export function renderDesk() {
   // Header
   const diff = Math.round((new Date(st.week) - new Date(weekStartOf(today))) / (7 * 86400000));
   $('#desk-week-label').textContent = `${md(wk.start)} – ${md(wk.end)}`;
-  $('#desk-week-sub').innerHTML = C.swapHTML(...(diff === 0 ? ['今週', 'THIS WEEK'] : diff === 1 ? ['来週', 'NEXT WEEK'] : diff === -1 ? ['先週', 'LAST WEEK'] : diff > 0 ? [`${diff}週後`, `IN ${diff} WEEKS`] : [`${-diff}週前`, `${-diff} WEEKS AGO`]));
+  $('#desk-week-sub').textContent = diff === 0 ? 'This week' : diff === 1 ? 'Next week' : diff === -1 ? 'Last week' : diff > 0 ? `In ${diff} weeks` : `${-diff} weeks ago`;
   $('#desk-today').classList.toggle('hidden', diff === 0);
-  $$('#desk-heat-seg .seg').forEach((b) => b.classList.toggle('active', (b.dataset.heat === '1') === st.heat));
 
   renderGoal(wk, today);
   renderGrid(wk, items, today);
@@ -182,60 +164,47 @@ export function renderDesk() {
 }
 
 function renderGoal(wk, today) {
-  const cells = Array.from({ length: 35 }, (_, i) => {
-    const at = ((i + 0.5) / 35) * wk.goal;
-    return `<span class="${at <= wk.earned ? 'lit' : at <= wk.projected ? 'plan' : ''}"></span>`;
-  }).join('');
   const past = wk.end < today;
   const met = wk.projected >= wk.goal;
   const metDay = wk.metOn ? DOW_EN[dowOf(wk.metOn)] : '';
-  const offs = wk.daysOff.map((d) => DOW_EN[dowOf(d)]).join(' & ');
-  let flap, en, sub, color;
-  if (past) { flap = met ? ['達成', 'grn'] : ['未達', 'red']; en = met ? `MET ${metDay.toUpperCase()}` : `MISSED BY ${C.fmtMoney0(wk.goal - wk.earned)}`; sub = 'final'; color = met ? 'var(--accent)' : 'var(--danger)'; }
-  else if (met) { flap = ['達成', 'grn']; en = `MET ${metDay.toUpperCase()}`; sub = offs ? `${offs} earned off` : 'no free day left'; color = 'var(--accent)'; }
-  else { flap = ['不足', 'gold']; en = `SHORT ${C.fmtMoney0(wk.shortfall)}`; sub = 'add blocks or extend one'; color = 'var(--gold)'; }
+  const offs = wk.daysOff.map((d) => DOW_EN[dowOf(d)]).join(' and ');
+  let head, sub, cls;
+  if (past) { head = met ? `Met on ${metDay}` : `${C.fmtMoney0(wk.goal - wk.earned)} short`; sub = 'Final for the week'; cls = met ? 'ok' : ''; }
+  else if (met) { head = `Covered by ${metDay}`; sub = offs ? `${offs} off if you want` : 'No free day left'; cls = 'ok'; }
+  else { head = `${C.fmtMoney0(wk.shortfall)} still to plan`; sub = 'Add a block or make one longer'; cls = 'warn'; }
   const rate = wk.hours ? wk.timedMoney / wk.hours : 0;
+  const pct = (v) => (wk.goal > 0 ? Math.min(100, (v / wk.goal) * 100) : 100);
+  const e = pct(wk.earned);
   $('#desk-goal').innerHTML = `
-    <div class="dg-amt"><span class="k-label">週間目標 WEEKLY GOAL</span><span><span class="led dg-total">${C.fmtMoney0(wk.projected)}</span> <span class="dg-goal">/ ${C.fmtMoney0(wk.goal)}</span></span></div>
-    <div class="dg-bar"><div class="dg-cells" aria-hidden="true">${cells}</div>
-      <span class="muted dg-sub">${C.fmtMoney0(wk.earned)} earned · ${C.fmtMoney0(wk.planned)} planned · ${C.fmt1(wk.hours)} h on the clock${rate ? ` · ${C.fmtMoney(rate)}/hr` : ''}</span></div>
-    <div class="dg-status"><span class="flap lg ${flap[1]}">${flap[0]}</span><span class="dg-st"><span class="led" style="color:${color}">${en}</span><span class="muted">${sub}</span></span></div>`;
-}
-
-const HEAT_BG = ['transparent', 'transparent', 'rgba(232,241,255,.02)', 'rgba(232,241,255,.045)', 'rgba(61,255,122,.10)'];
-function heatBg(rate) {
-  const L = st.cache.scale.level(rate);
-  return L < 0 ? 'transparent' : HEAT_BG[L];
+    <p class="goal-amt"><b class="dg-total">${C.fmtMoney0(wk.projected)}</b> <span>of ${C.fmtMoney0(wk.goal)}</span></p>
+    <div class="dg-bar"><span class="bar"><i style="width:${e}%"></i><i class="plan" style="width:${pct(wk.projected) - e}%"></i></span>
+      <span class="muted">${C.fmtMoney0(wk.earned)} earned, ${C.fmtMoney0(wk.planned)} planned, ${C.fmt1(wk.hours)} hours on the clock${rate ? ` at ${C.fmtMoney(rate)}/hr` : ''}</span></div>
+    <p class="dg-status ${cls}"><b>${head}</b><span class="muted">${sub}</span></p>`;
 }
 
 function renderGrid(wk, items, today) {
   const [h0, h1] = st.range;
   const H = (h1 - h0) * ROW;
   const nm = nowMin();
-  let head = '<span></span>', chips = '<span class="d-gut muted">終日</span>', cols = '';
+  let head = '<span></span>', chips = '<span class="d-gut muted">Any time</span>', cols = '';
   const gutter = Array.from({ length: h1 - h0 }, (_, i) => `<span style="top:${i * ROW - 6}px">${String(h0 + i).padStart(2, '0')}:00</span>`).join('');
   wk.days.forEach((day) => {
     const d = day.date, dow = dowOf(d);
     const isToday = d === today;
-    const tc = day.total >= store.CAMPAIGN.daily ? 'var(--accent)' : day.total > 0 ? 'var(--text)' : '#3a4150';
     head += `<div class="d-head${isToday ? ' today' : ''}${day.past ? ' past' : ''}">
-      <span class="d-hl">${DOW_JP[dow]} ${DOW_EN[dow].toUpperCase()} <small>${md(d)}</small></span>
-      <span class="led d-hamt" style="color:${tc}">${day.total ? C.fmtMoney0(day.total) : '—'}</span>
-      <span class="d-hbar" title="${C.fmtMoney0(day.total)} of $${store.CAMPAIGN.daily}"><span style="width:${Math.min(100, (day.total / store.CAMPAIGN.daily) * 100)}%;background:${tc}"></span></span></div>`;
+      <span class="d-hl">${DOW_EN[dow]} <small>${md(d)}</small></span>
+      <b class="d-hamt">${day.total ? C.fmtMoney0(day.total) : ''}</b></div>`;
     const list = items.get(d);
-    chips += `<div class="d-chips${isToday ? ' today' : ''}">${list.filter((x) => !x.span).map((x) => `<button type="button" class="d-chip k-${x.kind}${isSel(x) ? ' sel' : ''}" data-kind="${x.kind}" data-id="${x.id}" style="--c:${PCOL[x.platform] || PCOL.other}">${x.kind === 'plan' ? 'Anytime' : x.hours ? C.fmtHM(x.hours) : '—'} · ${esc(x.name)} <b>${C.fmtMoney0(x.amount)}${x.kind === 'plan' ? ' est' : ''}</b></button>`).join('')}</div>`;
-    const heat = st.heat ? `<div class="d-heat" aria-hidden="true">${Array.from({ length: h1 - h0 }, (_, i) => `<span style="background:${heatBg(st.cache.all.cells[dow][h0 + i].rate)}"></span>`).join('')}</div>` : '';
-    const off = wk.daysOff.includes(d) ? '<div class="d-off" aria-hidden="true"><span class="led">休</span></div>' : '';
+    chips += `<div class="d-chips${isToday ? ' today' : ''}">${list.filter((x) => !x.span).map((x) => `<button type="button" class="d-chip k-${x.kind}${isSel(x) ? ' sel' : ''}" data-kind="${x.kind}" data-id="${x.id}" style="--c:${PCOL[x.platform] || PCOL.other}">${x.kind === 'plan' ? 'Any time' : x.hours ? C.fmtHM(x.hours) : ''} ${esc(x.name)} <b>${C.fmtMoney0(x.amount)}</b></button>`).join('')}</div>`;
+    const off = wk.daysOff.includes(d) ? '<div class="d-off" aria-hidden="true">Day off</div>' : '';
     const now = isToday && nm >= h0 * 60 && nm < h1 * 60 ? `<div class="d-now" style="top:${(nm / 60 - h0) * ROW}px" aria-hidden="true"></div>` : '';
-    const flash = st.flash && st.flash.date === d ? `<div class="d-flash" style="top:${(st.flash.min / 60 - h0) * ROW}px;height:${ROW}px" aria-hidden="true"></div>` : '';
     const blocks = layout(list).map((it) => blockHTML(it, d)).join('');
-    cols += `<div class="dcol${day.past ? ' past' : ''}${isToday ? ' today' : ''}" data-date="${d}" style="height:${H}px">${heat}${off}${flash}${blocks}${now}</div>`;
+    cols += `<div class="dcol${day.past ? ' past' : ''}${isToday ? ' today' : ''}" data-date="${d}" style="height:${H}px">${off}${blocks}${now}</div>`;
   });
   $('#desk-grid').innerHTML = `
     <div class="d-row d-heads">${head}</div>
     <div class="d-row d-chiprow">${chips}</div>
     <div class="d-row d-body"><div class="d-gutter muted" style="height:${H}px">${gutter}</div>${cols}</div>`;
-  st.flash = null;
 }
 
 function isSel(it) { return st.sel && st.sel.kind === it.kind && st.sel.id === it.id; }
@@ -249,15 +218,14 @@ function blockHTML(it, date) {
   const s = it.span[0], e = Math.min(it.span[1], h1 * 60);
   const top = (s / 60 - h0) * ROW + 1;
   const h = Math.max(14, ((e - s) / 60) * ROW - 3);
-  const ty = it.tag && C.TRAIN_TYPES[it.tag];
   const plan = it.kind === 'plan';
-  const amt = plan ? `${C.fmtMoney0(it.amount)} est` : C.fmtMoney0(it.amount);
+  const amt = it.amount ? C.fmtMoney0(it.amount) : plan ? 'No amount' : '$0';
   const cls = ['dblk', `k-${it.kind}`, plan ? `st-${it.status}` : '', it.warn ? 'warn' : '', isSel(it) ? 'sel' : '', h < 46 ? 'short' : ''].filter(Boolean).join(' ');
   const label = `${DOW_EN[dowOf(date)]} ${hm(s)}–${hm(it.span[1])}, ${it.name}, ${amt}${it.warn ? ', overlaps another block' : ''}`;
   return `<div class="${cls}" role="button" tabindex="0" data-kind="${it.kind}" data-id="${it.id}" aria-label="${esc(label)}"
     style="top:${top}px;height:${h}px;left:calc(${(it.lane / it.lanes) * 100}% + 2px);width:calc(${100 / it.lanes}% - 4px);--c:${PCOL[it.platform] || PCOL.other}">
-    <span class="db-top"><span class="db-time">${hm(s)}–${hm(it.span[1])}</span>${ty ? C.flapHTML(ty.label, ty.color, ty.ink, 'sm') : ''}</span>
-    <span class="db-name">${esc(it.name)}</span>
+    <span class="db-top"><span class="db-time">${hm(s)}–${hm(it.span[1])}</span></span>
+    <span class="db-name">${esc(it.name)}${it.tag ? `, ${esc(it.tag)}` : ''}</span>
     <span class="db-amt">${amt}</span>
     ${plan ? '<span class="db-rs" data-rs="1" aria-hidden="true"></span>' : ''}
   </div>`;
@@ -270,20 +238,20 @@ let suggs = [];
 function renderSuggestions(wk, today) {
   const host = $('#desk-sugg');
   const line = $('#desk-gap-line');
-  if (wk.end < today) { suggs = []; host.innerHTML = '<li class="empty-list">This week is over.</li>'; line.textContent = ''; return; }
+  if (wk.end < today) { suggs = []; host.innerHTML = '<li class="empty">This week is over.</li>'; line.textContent = ''; return; }
   suggs = store.suggestSlots(wk.start);
   const heatTimed = st.cache.all.timed;
   if (!suggs.length) {
-    host.innerHTML = `<li class="empty-list">${heatTimed ? 'No open slots with enough history this week.' : 'Log shifts with start–finish times (or use drive mode / calendar import) to get suggestions.'}</li>`;
+    host.innerHTML = `<li class="empty">${heatTimed ? 'No open slots with enough history this week.' : 'Log shifts with start and finish times and suggestions will show up here.'}</li>`;
   } else {
     host.innerHTML = suggs.map((s, i) => {
       const dow = dowOf(s.date);
       return `<li class="d-sugg" data-sugg="${i}" tabindex="-1">
         <span class="ds-main">
-          <span class="ds-top"><span class="led">${DOW_EN[dow]} ${s.startTime}–${s.endTime}</span>${s.freeDay ? '<span class="ds-free">uses a free day</span>' : ''}</span>
-          <span class="muted">${PNAME[s.platform]} · ${C.fmtMoney(s.rate)}/hr · ${s.shifts} past shift${s.shifts === 1 ? '' : 's'}</span>
+          <b>${DOW_EN[dow]} ${s.startTime}–${s.endTime}</b>
+          <span class="muted">${PNAME[s.platform]}, ${C.fmtMoney(s.rate)}/hr over ${s.shifts} shift${s.shifts === 1 ? '' : 's'}${s.freeDay ? ', uses a free day' : ''}</span>
         </span>
-        <span class="ds-act"><span class="led ds-est">+${C.fmtMoney0(s.estimate)}</span><button type="button" class="btn ghost ds-add" data-add="${i}" aria-label="Add ${DOW_EN[dow]} ${s.startTime} to ${s.endTime} ${PNAME[s.platform]}">+ Add</button></span>
+        <span class="ds-act"><b class="ds-est">+${C.fmtMoney0(s.estimate)}</b><button type="button" class="btn small ds-add" data-add="${i}" aria-label="Add ${DOW_EN[dow]} ${s.startTime} to ${s.endTime} ${PNAME[s.platform]}">Add</button></span>
       </li>`;
     }).join('');
   }
@@ -294,8 +262,8 @@ function renderSuggestions(wk, today) {
 
 function gapLine(wk) {
   if (!wk.shortfall) {
-    const offs = wk.daysOff.map((d) => DOW_EN[dowOf(d)]).join(' & ');
-    return `Goal covered${offs ? ` — ${offs} off` : ''}.`;
+    const offs = wk.daysOff.map((d) => DOW_EN[dowOf(d)]).join(' and ');
+    return `Goal covered${offs ? `, with ${offs} off` : ''}.`;
   }
   if (!suggs.length) return `${C.fmtMoney0(wk.shortfall)} still to plan.`;
   const pick = (list) => { let acc = 0; const out = []; for (const s of list) { if (acc >= wk.shortfall) break; acc += s.estimate; out.push(s); } return { acc, out }; };
@@ -304,7 +272,7 @@ function gapLine(wk) {
   const names = (xs) => xs.map((s) => `${DOW_EN[dowOf(s.date)]} ${s.startTime}`).join(', ');
   if (keep.acc >= wk.shortfall) return `${names(keep.out)} cover the ${C.fmtMoney0(wk.shortfall)} gap${suggs.some((s) => s.freeDay) ? ' and keep your free day' : ''}.`;
   if (any.acc >= wk.shortfall) return `${names(any.out)} cover the ${C.fmtMoney0(wk.shortfall)} gap (uses a free day).`;
-  return `Every suggestion still leaves ${C.fmtMoney0(wk.shortfall - any.acc)} — extend a block or add a longer one.`;
+  return `Every suggestion still leaves ${C.fmtMoney0(wk.shortfall - any.acc)}. Extend a block or add a longer one.`;
 }
 
 function preview(i) {
@@ -317,7 +285,7 @@ function preview(i) {
   const sp = store.spanOf(s);
   col.insertAdjacentHTML('beforeend', ghostHTML('pv', sp[0], sp[1], `+${C.fmtMoney0(s.estimate)}`));
   const wk = store.deskWeek(st.week);
-  line.textContent = `With this: ${C.fmtMoney0(wk.projected)} → ${C.fmtMoney0(wk.projected + s.estimate)}${wk.projected + s.estimate >= wk.goal ? ' — goal met' : ` · ${C.fmtMoney0(wk.goal - wk.projected - s.estimate)} to go`}`;
+  line.textContent = `This brings the week to ${C.fmtMoney0(wk.projected + s.estimate)}${wk.projected + s.estimate >= wk.goal ? ', enough for the goal' : `, ${C.fmtMoney0(wk.goal - wk.projected - s.estimate)} short`}.`;
 }
 
 function ghostHTML(cls, s, e, text) {
@@ -332,7 +300,7 @@ function addSuggestion(i) {
   pushUndo({ type: 'add', ids: [p.id] });
   st.sel = { kind: 'plan', id: p.id };
   renderDesk();
-  C.toast(`Planned ${DOW_EN[dowOf(s.date)]} ${s.startTime}–${s.endTime} · +${C.fmtMoney0(s.estimate)}`);
+  C.toast(`Planned ${DOW_EN[dowOf(s.date)]} ${s.startTime}–${s.endTime}, +${C.fmtMoney0(s.estimate)}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -342,43 +310,43 @@ function select(kind, id) { st.sel = { kind, id }; renderDesk(); }
 
 function renderInspector(items) {
   const host = $('#desk-inspector');
-  const head = `<div class="card-head"><h2 aria-label="Selected"><span class="swap"><span>選択中</span><span>SELECTED</span></span></h2>`;
+  const head = '<div class="card-head"><h2>Selected block</h2>';
   const it = st.sel && findItem(st.sel, items);
   if (!it) {
-    host.innerHTML = `${head}</div><p class="muted">Select a block — or drag down an empty column to add one. Keys: N new · ←/→ week · H best hours · Del delete · ⌘D duplicate · ⌘Z undo.</p>`;
+    host.innerHTML = `${head}</div><p class="muted">Select a block, or drag down an empty column to add one.</p>
+      <dl class="keys"><dt>N</dt><dd>New block</dd><dt>← →</dt><dd>Change week</dd><dt>Del</dt><dd>Delete</dd><dt>⌘D</dt><dd>Duplicate</dd><dt>⌘Z</dt><dd>Undo</dd></dl>`;
     return;
   }
   const r = it.rec;
   const dow = DOW_EN[dowOf(r.date)];
-  const time = it.span ? `${hm(it.span[0])}–${hm(it.span[1])}` : 'Anytime';
-  const ty = it.tag && C.TRAIN_TYPES[it.tag];
+  const time = it.span ? `${hm(it.span[0])}–${hm(it.span[1])}` : 'Any time';
   if (it.kind !== 'plan') {
-    host.innerHTML = `${head}<span class="flap grn">Logged ✓</span></div>
-      <div class="di-when"><span class="led">${dow} ${time}</span>${ty ? C.flapHTML(ty.label, ty.color, ty.ink) : ''}</div>
-      <p class="muted">${esc(it.name)} · ${it.hours ? C.fmtHM(it.hours) : '—'} · ${C.fmtMoney(it.amount)}</p>
-      <div class="btn-grid2"><button type="button" class="btn span2" data-di="edit-logged">Edit in Log</button></div>`;
+    host.innerHTML = `${head}<span class="pill ok">Logged</span></div>
+      <p class="di-when">${dow} ${time} ${C.tagHTML(it.tag)}</p>
+      <p class="muted">${esc(it.name)}${it.hours ? `, ${C.fmtHM(it.hours)}` : ''}, ${C.fmtMoney(it.amount)}</p>
+      <div class="btn-row"><button type="button" class="btn" data-di="edit-logged">Edit in Log</button></div>`;
     return;
   }
-  const status = { today: ['Today', 'tea'], upcoming: ['Planned', 'gold'], missed: ['Missed', 'red'] }[it.status] || ['Planned', 'gold'];
+  const status = { today: 'Today', missed: 'Missed' }[it.status] || 'Planned';
   const hrs = it.span ? (it.span[1] - it.span[0]) / 60 : r.hours;
   const est = it.span ? estimate(r.date, it.span[0], it.span[1], r.platform) : null;
-  const platChips = [...PLATS, 'income'].map((p) => `<button type="button" class="chip${r.platform === p ? ' active' : ''}" data-di-plat="${p}">${p === 'income' ? '収入' : p === 'flex' ? 'Flex' : PNAME[p]}</button>`).join('');
-  const tags = r.platform === 'flex' ? `<div class="di-tags">${Object.entries(C.TRAIN_TYPES).map(([k, t]) => `<button type="button" class="di-tag${r.tag === k ? ' active' : ''}" data-di-tag="${k}" aria-label="${k}" aria-pressed="${r.tag === k}">${C.flapHTML(t.label, t.color, t.ink, 'sm')}</button>`).join('')}</div>` : '';
-  host.innerHTML = `${head}<span class="flap ${status[1]}">${status[0]}</span></div>
-    <div class="di-when"><span class="led">${dow} ${md(r.date)} ${time}</span>${ty ? C.flapHTML(ty.label, ty.color, ty.ink) : ''}</div>
-    <p class="muted">${esc(it.name)}${hrs ? ` · ${C.fmtHM(hrs)}` : ''}</p>
-    <div class="di-plats">${platChips}</div>
+  const platChips = [...PLATS, 'income'].map((p) => `<button type="button" class="chip${r.platform === p ? ' active' : ''}" data-di-plat="${p}">${p === 'income' ? 'Income' : p === 'flex' ? 'Flex' : PNAME[p]}</button>`).join('');
+  const tags = r.platform === 'flex' ? `<div class="di-tags choice compact">${store.FLEX_TAGS.map((k) => `<button type="button" class="chip${r.tag === k ? ' active' : ''}" data-di-tag="${k}" aria-pressed="${r.tag === k}">${k}</button>`).join('')}</div>` : '';
+  host.innerHTML = `${head}<span class="pill">${status}</span></div>
+    <p class="di-when">${dow} ${md(r.date)}, ${time}</p>
+    <p class="muted">${esc(it.name)}${hrs ? `, ${C.fmtHM(hrs)}` : ''}</p>
+    <div class="di-plats choice compact">${platChips}</div>
     ${tags}
     <div class="row">
-      <div class="field"><label for="di-start">Start 発</label><input ${T24_ATTRS} id="di-start" value="${r.startTime || ''}" /></div>
-      <div class="field"><label for="di-end">Finish 着</label><input ${T24_ATTRS} id="di-end" value="${r.endTime || ''}" /></div>
+      <div class="field"><label for="di-start">Start</label><input ${T24_ATTRS} id="di-start" value="${r.startTime || ''}" /></div>
+      <div class="field"><label for="di-end">Finish</label><input ${T24_ATTRS} id="di-end" value="${r.endTime || ''}" /></div>
     </div>
-    <div class="field"><label for="di-est">Estimate 見込 $ ${est && est.fixed ? `<span class="hint">Flex standard ${C.fmtMoney(est.rate)}/hr → ${C.fmtMoney(est.estimate)}</span>` : ''}</label><input type="number" id="di-est" min="0" step="0.01" inputmode="decimal" value="${r.estimate || ''}" /></div>
-    ${r.platform === 'income' ? `<div class="field"><label for="di-source">Source 取引先</label><input type="text" id="di-source" value="${esc(r.source)}" /></div>` : ''}
-    <div class="field"><label for="di-note">Note メモ</label><input type="text" id="di-note" value="${esc(r.note)}" /></div>
+    <div class="field"><label for="di-est">Expected pay ($) ${est && est.fixed ? `<span class="hint">${C.fmtMoney(est.estimate)} at Flex's ${C.fmtMoney(est.rate)}/hr</span>` : ''}</label><input type="number" id="di-est" min="0" step="0.01" inputmode="decimal" value="${r.estimate || ''}" /></div>
+    ${r.platform === 'income' ? `<div class="field"><label for="di-source">Source</label><input type="text" id="di-source" value="${esc(r.source)}" /></div>` : ''}
+    <div class="field"><label for="di-note">Note</label><input type="text" id="di-note" value="${esc(r.note)}" /></div>
     <div class="di-acts">
       <button type="button" class="btn" data-di="dup">Duplicate</button>
-      <button type="button" class="btn ghost di-log" data-di="log">Log it</button>
+      <button type="button" class="btn primary di-log" data-di="log">Log it</button>
       <button type="button" class="btn danger" data-di="del">Delete</button>
     </div>`;
 }
@@ -446,7 +414,7 @@ function deleteSelected() {
   pushUndo({ type: 'delete', plans: [snapshot(p)] });
   st.sel = null;
   store.deletePlan(p.id);
-  C.toast('Plan deleted — ⌘Z to undo');
+  C.toast('Plan deleted. ⌘Z undoes it');
 }
 
 // Duplicate to the next day at the same time (or the first later day that's free).
@@ -476,7 +444,7 @@ function copyLastWeek() {
   const ids = store.copyWeekPlans(addDays(st.week, -7), st.week);
   if (!ids.length) { C.toast('Nothing to copy from last week (or it would all overlap)'); return; }
   pushUndo({ type: 'add', ids });
-  C.toast(`Copied ${ids.length} block${ids.length === 1 ? '' : 's'} from last week — ⌘Z to undo`);
+  C.toast(`Copied ${ids.length} block${ids.length === 1 ? '' : 's'} from last week. ⌘Z undoes it`);
 }
 
 // ---------------------------------------------------------------------------
@@ -506,7 +474,6 @@ function onKey(e) {
   else if (mod || e.altKey) return;
   else if (k === 'arrowleft') { e.preventDefault(); goWeek(-1); }
   else if (k === 'arrowright') { e.preventDefault(); goWeek(1); }
-  else if (k === 'h') setHeat(!st.heat);
   else if (k === 'n') newBlockAtNextFreeHour();
   else if (k === 'delete' || k === 'backspace') { if (selPlan()) { e.preventDefault(); deleteSelected(); } }
   else if (k === 'escape') { st.sel = null; renderDesk(); }
@@ -601,7 +568,7 @@ function onPointerMove(e) {
     drawGhost(d.col, 'new', s, end, '');
     const plat = bestPlatform(d.date, s, end);
     const e0 = estimate(d.date, s, end, plat).estimate;
-    tip(d.col, `${hm(s)}–${hm(end)} · ${C.fmtHM((end - s) / 60)}${e0 ? ` · est ${C.fmtMoney0(e0)}` : ''} ${PNAME[plat]}`, end);
+    tip(d.col, `${hm(s)}–${hm(end)}, ${C.fmtHM((end - s) / 60)}${e0 ? `, ${C.fmtMoney0(e0)}` : ''} ${PNAME[plat]}`, end);
   } else if (d.mode === 'move') {
     const col = colAt(e.clientX) || d.col;
     const len = d.sp[1] - d.sp[0];
@@ -610,14 +577,14 @@ function onPointerMove(e) {
     $(`.dblk[data-id="${d.p.id}"]`)?.classList.add('lifted');
     drawGhost(col, 'move', s, s + len, '');
     const est = reEstimate(d.p, d.date, hm(s), hm(s + len), d.p.platform).estimate;
-    tip(col, `${DOW_EN[dowOf(d.date)]} ${hm(s)}–${hm(s + len)}${est != null ? ` · est ${C.fmtMoney0(est)}` : ''}`, s + len);
+    tip(col, `${DOW_EN[dowOf(d.date)]} ${hm(s)}–${hm(s + len)}${est != null ? `, ${C.fmtMoney0(est)}` : ''}`, s + len);
   } else if (d.mode === 'resize') {
     d.end = Math.min(h1 * 60, Math.max(d.sp[0] + MIN_LEN, snap(minAt(d.col, e.clientY))));
     drawGhost(d.col, 'move', d.sp[0], d.end, '');
     $(`.dblk[data-id="${d.p.id}"]`)?.classList.add('lifted');
     const est = reEstimate(d.p, d.p.date, d.p.startTime, hm(d.end), d.p.platform).estimate;
     const delta = est != null ? est - (d.p.estimate || 0) : null;
-    tip(d.col, `${hm(d.end)}${delta ? ` · ${delta > 0 ? '+' : '−'}${C.fmtMoney0(Math.abs(delta))}` : ''}`, d.end);
+    tip(d.col, `${hm(d.end)}${delta ? `, ${delta > 0 ? '+' : '−'}${C.fmtMoney0(Math.abs(delta))}` : ''}`, d.end);
   }
 }
 
@@ -645,7 +612,7 @@ function onPointerUp() {
     if (!d.moved) { if (st.sel) { st.sel = null; renderDesk(); } return; }
     const s = Math.min(d.a, d.b), e = Math.min(Math.max(d.a, d.b, s + MIN_LEN), st.range[1] * 60);
     const p = createPlan(d.date, s, e);
-    C.toast(`Planned ${DOW_EN[dowOf(d.date)]} ${p.startTime}–${p.endTime}${p.estimate ? ` · ${C.fmtMoney0(p.estimate)} est` : ''}`);
+    C.toast(`Planned ${DOW_EN[dowOf(d.date)]} ${p.startTime}–${p.endTime}${p.estimate ? `, ${C.fmtMoney0(p.estimate)}` : ''}`);
   } else if (d.mode === 'move') {
     const len = d.sp[1] - d.sp[0];
     if (d.date === d.p.date && d.start === d.sp[0]) return;

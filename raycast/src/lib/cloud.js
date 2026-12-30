@@ -1,6 +1,7 @@
-// cloud.js — Gig Tracker's cloud sync for Raycast (plain JS so Node tests can
+// cloud.js — Summit's cloud sync for Raycast (plain JS so Node tests can
 // run it too). Same Firestore layout and rules as the web app (js/sync.js):
 //   users/{uid}/records/{col}~{id} = { col, id, data, deleted, ts, dev }
+//   users/{uid}/summit/{col}~{id}  = same, for savings goals and milestones
 // Talks to Firebase over REST with the connection key copied from the app
 // (Settings → Cloud sync → Copy Raycast key): a refresh token for your
 // sign-in, exchanged for short-lived ID tokens.
@@ -11,12 +12,13 @@ import './shim.js';
 import * as store from './store.js';
 
 const SKEW_MS = 5 * 60 * 1000;
-const COLS = ['shifts', 'expenses', 'trips', 'incomes', 'plans'];
+const COLS = [...store.SYNC_COLS, ...store.SUMMIT_COLS];
+const collOf = (key) => (store.SUMMIT_COLS.includes(key.split('~')[0]) ? 'summit' : 'records');
 
 // ---- connection key ----
 export function parseKey(key) {
   const k = String(key || '').trim();
-  if (!k.startsWith('gt1.')) throw new Error('That isn’t a Gig Tracker key — copy it from the app: Settings → Cloud sync → Copy Raycast key.');
+  if (!k.startsWith('gt1.')) throw new Error('That isn’t a Summit key — copy it from the app: Settings → Cloud sync → Copy Raycast key.');
   let json;
   try {
     const b64 = k.slice(4).replace(/-/g, '+').replace(/_/g, '/');
@@ -143,22 +145,31 @@ export function createCloud({ key, storage, endpoints = {}, deviceId = 'raycast'
     await readCache();
     const t = await auth();
     if (cache.uid !== t.uid) cache = { uid: t.uid, lastTs: 0, records: {} };
-    const since = new Date(Math.max(0, (cache.lastTs || 0) - SKEW_MS)).toISOString();
-    const rows = await api(`${DB}/users/${t.uid}:runQuery`, {
-      structuredQuery: {
-        from: [{ collectionId: 'records' }],
-        where: { fieldFilter: { field: { fieldPath: 'ts' }, op: 'GREATER_THAN', value: { timestampValue: since } } },
-        orderBy: [{ field: { fieldPath: 'ts' }, direction: 'ASCENDING' }],
-      },
-    });
     let n = 0;
-    for (const row of rows) {
-      if (!row.document) continue;
-      const r = decFields(row.document.fields);
-      const k = row.document.name.split('/').pop();
-      if (r.ts > (cache.lastTs || 0)) cache.lastTs = r.ts;
-      cache.records[k] = { col: r.col, id: r.id, data: r.data, deleted: !!r.deleted };
-      n++;
+    for (const [collectionId, tsKey] of [['records', 'lastTs'], ['summit', 'summitTs']]) {
+      const since = new Date(Math.max(0, (cache[tsKey] || 0) - SKEW_MS)).toISOString();
+      let rows;
+      try {
+        rows = await api(`${DB}/users/${t.uid}:runQuery`, {
+          structuredQuery: {
+            from: [{ collectionId }],
+            where: { fieldFilter: { field: { fieldPath: 'ts' }, op: 'GREATER_THAN', value: { timestampValue: since } } },
+            orderBy: [{ field: { fieldPath: 'ts' }, direction: 'ASCENDING' }],
+          },
+        });
+      } catch (e) {
+        // Income must sync even where the rules don't cover the newer collection.
+        if (collectionId !== 'summit' || !/Permission denied/.test(e.message)) throw e;
+        continue;
+      }
+      for (const row of rows) {
+        if (!row.document) continue;
+        const r = decFields(row.document.fields);
+        const k = row.document.name.split('/').pop();
+        if (r.ts > (cache[tsKey] || 0)) cache[tsKey] = r.ts;
+        cache.records[k] = { col: r.col, id: r.id, data: r.data, deleted: !!r.deleted };
+        n++;
+      }
     }
     cache.lastSync = Date.now();
     await writeCache();
@@ -186,7 +197,7 @@ export function createCloud({ key, storage, endpoints = {}, deviceId = 'raycast'
     for (let i = 0; i < writes.length; i += 400) {
       await api(`${DB}:commit`, {
         writes: writes.slice(i, i + 400).map((w) => ({
-          update: { name: `${DB}/users/${t.uid}/records/${w.k}`, fields: encFields({ col: w.col, id: w.id, data: w.data, deleted: !w.data, dev: deviceId }) },
+          update: { name: `${DB}/users/${t.uid}/${collOf(w.k)}/${w.k}`, fields: encFields({ col: w.col, id: w.id, data: w.data, deleted: !w.data, dev: deviceId }) },
           updateTransforms: [{ fieldPath: 'ts', setToServerValue: 'REQUEST_TIME' }],
         })),
       });

@@ -3,13 +3,12 @@ export const money = (n: number) =>
   (n < 0 ? "−$" : "$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-export const DOW_JP = ["日", "月", "火", "水", "木", "金", "土"];
 export const dowOf = (iso: string) => new Date(iso + "T00:00:00").getDay();
 export const md = (iso: string) => {
   const [, m, d] = iso.split("-").map(Number);
   return `${m}/${d}`;
 };
-export const dayLabel = (iso: string) => `${DOW_JP[dowOf(iso)]} ${DOW[dowOf(iso)]} ${md(iso)}`;
+export const dayLabel = (iso: string) => `${DOW[dowOf(iso)]} ${md(iso)}`;
 
 export const PLATFORM_NAME: Record<string, string> = {
   flex: "Amazon Flex",
@@ -24,7 +23,7 @@ export const PLATFORM_COLOR: Record<string, string> = {
   other: "#a78bfa",
   income: "#e8f1ff",
 };
-export const TYPE_JP: Record<string, string> = { Local: "普通", Rapid: "快速", Express: "急行", "Rapid Express": "特急" };
+export const BLOCK_TYPES = ["Local", "Rapid", "Express", "Rapid Express"];
 
 export const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 /** "9:5" / "930" / "09:30" → "09:30" (or "" if it can't be read). */

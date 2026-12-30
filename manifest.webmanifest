@@ -1,13 +1,13 @@
 {
-  "name": "Gig Tracker",
-  "short_name": "Gig Tracker",
-  "description": "Track earnings, expenses, and trends for Amazon Flex and DoorDash gigs. Private and on-device.",
+  "name": "Summit",
+  "short_name": "Summit",
+  "description": "Track all your income against weekly and monthly goals, what you are saving for, and the dates that matter.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#E9EDF1",
+  "theme_color": "#E9EDF1",
   "categories": ["finance", "productivity", "business"],
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

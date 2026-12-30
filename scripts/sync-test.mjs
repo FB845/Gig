@@ -13,9 +13,9 @@ import { spawn, execFileSync } from 'node:child_process';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { CHROME } from './browser.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const EXE = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.woff2': 'font/woff2' };
 const FIREBASE = process.env.FIREBASE_BIN || 'firebase';
 const PROJECT = 'demo-gig';
@@ -31,7 +31,7 @@ const emu = spawn(FIREBASE, ['emulators:start', '--only', 'auth,firestore', '--p
 let emuLog = '';
 emu.stdout.on('data', (d) => { emuLog += d; });
 emu.stderr.on('data', (d) => { emuLog += d; });
-for (let i = 0; i < 120 && !/All emulators ready/.test(emuLog); i++) await sleep(500);
+for (let i = 0; i < 120 && emu.exitCode === null && !/All emulators ready/.test(emuLog); i++) await sleep(500);
 if (!/All emulators ready/.test(emuLog)) { console.error(emuLog); emu.kill(); process.exit(1); }
 await fetch(`http://localhost:8080/emulator/v1/projects/${PROJECT}/databases/(default)/documents`, { method: 'DELETE' });
 await fetch(`http://localhost:9099/emulator/v1/projects/${PROJECT}/accounts`, { method: 'DELETE' });
@@ -47,7 +47,7 @@ const server = http.createServer((req, res) => {
 });
 await new Promise((r) => server.listen(0, r));
 const base = `http://localhost:${server.address().port}`;
-const browser = await chromium.launch({ executablePath: EXE });
+const browser = await chromium.launch({ executablePath: CHROME });
 const errors = [];
 
 // The Firebase SDK comes from gstatic. Fetch it with curl (which honours any
@@ -132,6 +132,22 @@ try {
   await desk.s((s) => s.addPlan({ date: '2026-10-08', platform: 'doordash', startTime: '17:00', endTime: '21:00', estimate: 120, note: 'dinner rush' }));
   ok(await waitFor(phone, (s) => s.getPlans().some((p) => p.note === 'dinner rush'), null, 'plan live'), 'new desktop plan shows up on the phone');
 
+  console.log('\n3b) Savings goals and milestones sync through their own collection');
+  await phone.s((s) => {
+    const g = s.addSaving({ name: 'Rainy day', target: 3000 });
+    s.addDeposit({ goalId: g.id, amount: 250 });
+    s.addMilestone({ title: 'Show the prototype', date: '2027-03-15', group: 'Studio', link: 'm_proto' });
+  });
+  ok(await waitFor(desk, (s) => s.getSavings()[0]?.saved === 250 && s.getMilestones()[0]?.link === 'm_proto', null, 'summit'), 'phone savings and milestone reach the desktop');
+  await desk.s((s) => s.setMilestoneDone(s.getMilestones()[0].id, true));
+  ok(await waitFor(phone, (s) => s.getMilestones()[0].done, null, 'milestone done'), 'ticking it on the desktop ticks it on the phone');
+  const listOf = async (col) => (await (await fetch(`http://localhost:8080/v1/projects/${PROJECT}/databases/(default)/documents:runQuery`, {
+    method: 'POST', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: col, allDescendants: true }] } }),
+  })).json()).filter((d) => d.document).map((d) => d.document.name.split('/').pop().split('~')[0]);
+  const inRecords = await listOf('records'), inSummit = await listOf('summit');
+  ok(!inRecords.some((k) => /savings|deposits|milestones/.test(k)) && ['savings', 'deposits', 'milestones'].every((k) => inSummit.includes(k)), `an older app never sees them: records hold ${[...new Set(inRecords)].join(', ')}; summit holds ${[...new Set(inSummit)].join(', ')}`);
+
   console.log('\n4) Same moment, different records: both edits survive');
   const [s1, s2] = await desk.s((s) => s.getShifts().filter((x) => x.date >= '2026-10-01').map((x) => x.id).sort());
   await Promise.all([
@@ -187,6 +203,8 @@ try {
   ok(rd.status === 403 && wr.status === 403, `other account: read ${rd.status}, write ${wr.status} (403 = denied)`);
   ok(own.status === 200, `…but it can use its own space (${own.status})`);
 
+  // SKIP_GOOGLE=1 where apis.google.com can't be reached: the popup needs it.
+  if (!process.env.SKIP_GOOGLE) {
   console.log('\n9) Google sign-in (emulator popup) on a third device');
   const lap = await device('laptop', 1280);
   await lap.page.locator('.snav[data-view=settings]').click();
@@ -200,6 +218,7 @@ try {
   for (let i = 0; i < 50 && !(gst.signedIn && gst.status === 'synced'); i++) { await sleep(200); gst = await state(lap); }
   ok(gst.signedIn && gst.status === 'synced' && gst.email === 'driver.google@example.com', `Google popup sign-in works (${gst.email || gst.error || gst.status})`);
   ok(await lap.page.locator('#sync-account:not(.hidden)').count() === 1 && /driver\.google/.test(await lap.page.locator('#sync-account-email').innerText()), 'Settings shows the signed-in account');
+  }
 
   if (process.env.SHOTS) {
     await phone.page.locator('.tab[data-view=settings]').click(); await sleep(300);
@@ -237,6 +256,11 @@ try {
     await cloud.pull();
     ok(cloud.store.getSettings().fuelPrice === 4.05, 'a desktop change shows up on the next Raycast refresh');
 
+    const ms = cloud.store.getMilestones()[0];
+    ok(ms && ms.done && cloud.store.getSavings()[0].saved === 250, 'Raycast client sees the savings and milestones too');
+    const { written: wm } = await cloud.mutate((s) => s.updateMilestone(ms.id, { done: false, linkDone: false }));
+    ok(wm === 1 && await waitFor(phone, (s) => !s.getMilestones()[0].done, null, 'milestone via client'), 'and a change it makes reaches the phone');
+
     const { written: w3 } = await cloud.mutate((s, ) => s.deleteShift(rShift.id));
     ok(w3 >= 1 && await waitFor(desk, (s, id) => !s.getShifts().some((x) => x.id === id), rShift.id, 'raycast delete'), 'deleting in Raycast deletes everywhere');
     const noop = await cloud.mutate(() => null);
@@ -249,7 +273,7 @@ try {
   }
 
   console.log('\n10) Final state identical on both devices');
-  const snapshot = (s) => JSON.stringify({ sh: s.getShifts().map((x) => [x.id, x.gross, x.notes]).sort(), pl: s.getPlans().map((x) => x.id).sort(), ex: s.getExpenses().map((x) => x.id).sort(), set: s.getSettings() });
+  const snapshot = (s) => JSON.stringify({ sh: s.getShifts().map((x) => [x.id, x.gross, x.notes]).sort(), pl: s.getPlans().map((x) => x.id).sort(), ex: s.getExpenses().map((x) => x.id).sort(), set: s.getSettings(), sv: s.getSavings().map((x) => [x.id, x.saved]), ms: s.getMilestones().map((x) => [x.id, x.done]) });
   ok(await desk.s(snapshot) === await phone.s(snapshot), 'desktop and phone data match exactly');
   ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 } catch (e) {

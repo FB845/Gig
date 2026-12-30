@@ -1,4 +1,4 @@
-// npm run install-claude — adds the Gig Tracker server to Claude Desktop's
+// npm run install-claude — adds the Summit (gig-tracker) server to Claude Desktop's
 // config safely: backs the file up, keeps everything already in it, and fixes
 // the common mistake of pasting a second `{ … }` after the existing one.
 // Prints no secrets (the connection key is not in this file).

@@ -1,16 +1,16 @@
 {
   "name": "gig-tracker-mcp",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Read-only MCP server: lets Claude Desktop / Cowork / Claude Code look at your live Gig Tracker data.",
+  "description": "Read-only MCP server: lets Claude Desktop / Cowork / Claude Code look at your live Summit income data.",
   "bin": {
     "gig-tracker-mcp": "server.mjs"
   },
   "scripts": {
     "prepare": "node scripts/sync-core.mjs",
     "start": "node server.mjs",
-    "test": "node test/config.mjs && node test/plugin.mjs && node test/run.mjs",
+    "test": "node test/config.mjs && node test/plugin.mjs && node test/bridge.mjs && node test/run.mjs",
     "doctor": "node scripts/doctor.mjs",
     "install-claude": "node scripts/install-claude-desktop.mjs",
     "build-plugin": "node scripts/build-cowork-plugin.mjs"

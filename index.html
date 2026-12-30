@@ -3,179 +3,199 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#000000" />
-  <meta name="description" content="Track earnings, expenses, and trends for your Amazon Flex and DoorDash gigs. Private, on-device, works offline." />
-  <title>Gig Tracker</title>
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#E9EDF1" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0A0E14" />
+  <meta name="description" content="Track all your income, save toward your goals and keep your milestones in view. Private, on-device, works offline." />
+  <title>Summit</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="icons/logo.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="preload" href="fonts/Archivo-wide-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Gig Tracker" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Summit" />
   <link rel="stylesheet" href="css/app.css" />
 </head>
 <body>
-  <div class="ambient" aria-hidden="true"></div>
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
-    <pattern id="led-dots" width="2" height="2" patternUnits="userSpaceOnUse"><path d="M0 0h2v2H0z M1 .15a.85 .85 0 1 0 .001 0z" fill="#000" fill-rule="evenodd"/></pattern>
+  <svg width="0" height="0" class="sprite" aria-hidden="true" focusable="false"><defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M2.5 19.5 9.5 6l3.6 6.4 2.2-3.2 6.2 10.3z"/></symbol>
+    <symbol id="i-goals" viewBox="0 0 24 24"><path d="M6 21V3.5h12l-3 4.25 3 4.25H6"/></symbol>
+    <symbol id="i-log" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-trends" viewBox="0 0 24 24"><path d="M3.5 20.5h17M6.5 17v-5M12 17V5M17.5 17V9"/></symbol>
+    <symbol id="i-desk" viewBox="0 0 24 24"><path d="M3.5 5h17v15.5h-17zM3.5 9.5h17M9.2 9.5v11M14.8 9.5v11"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M3.5 7h9M17.5 7h3M3.5 17h3M11.5 17h9M12.5 4.5h5v5h-5zM6.5 14.5h5v5h-5z"/></symbol>
   </defs></svg>
 
-  <nav class="sidebar" aria-label="Primary navigation">
-    <div class="side-brand">
-      <img class="brand-mark logo-mark" src="icons/logo.svg" alt="" width="34" height="34" />
-      <div class="sb-title"><b>Gig Tracker</b><small>ギグ・トラッカー</small></div>
-    </div>
+  <nav class="sidebar" aria-label="Sections">
+    <div class="side-brand"><img src="icons/logo.svg" alt="" width="36" height="36" /><b>Summit</b></div>
     <div class="side-nav">
-      <button class="snav active" data-view="dashboard"><span class="line-mark" style="--c:#80c241"><i>GT</i><b>01</b></span><span class="snav-t">Home<small>ホーム</small></span></button>
-      <button class="snav" data-view="campaign"><span class="line-mark num3" style="--c:#f5a524"><i>GT</i><b>350</b></span><span class="snav-t">Campaign 350<small>目標</small></span></button>
-      <button class="snav" data-view="log"><span class="line-mark" style="--c:#00b2e5"><i>GT</i><b>03</b></span><span class="snav-t">Log<small>記録</small></span></button>
-      <button class="snav" data-view="trends"><span class="line-mark" style="--c:#f15a22"><i>GT</i><b>04</b></span><span class="snav-t">Trends<small>分析</small></span></button>
-      <button class="snav" data-view="desk"><span class="line-mark" style="--c:#b06ab3"><i>GT</i><b>07</b></span><span class="snav-t">Plan desk<small>計画</small></span></button>
-      <button class="snav" data-view="import"><span class="line-mark" style="--c:#00ac9a"><i>GT</i><b>05</b></span><span class="snav-t">Import<small>取込</small></span></button>
-      <button class="snav" data-view="settings"><span class="line-mark" style="--c:#4a5fd0"><i>GT</i><b>06</b></span><span class="snav-t">Settings<small>設定</small></span></button>
-    </div>
-    <div class="side-foot">
-      <div class="side-clock" id="side-clock">--:--:--</div>
-      <div class="side-clock-sub">オンデバイス ・ on-device</div>
+      <button type="button" class="snav active" data-view="dashboard"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span>Home</span></button>
+      <button type="button" class="snav" data-view="goals"><svg class="ic" aria-hidden="true"><use href="#i-goals"/></svg><span>Goals</span></button>
+      <button type="button" class="snav" data-view="log"><svg class="ic" aria-hidden="true"><use href="#i-log"/></svg><span>Log</span></button>
+      <button type="button" class="snav" data-view="trends"><svg class="ic" aria-hidden="true"><use href="#i-trends"/></svg><span>Trends</span></button>
+      <button type="button" class="snav" data-view="desk"><svg class="ic" aria-hidden="true"><use href="#i-desk"/></svg><span>Plan desk</span></button>
+      <button type="button" class="snav" data-view="settings"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span>Settings</span></button>
     </div>
   </nav>
 
   <header class="app-header">
-    <div class="brand">
-      <h1 id="screen-title" class="screen-title" aria-label="GIG LINE · HOME"><span class="swap"><span>ギグ線 · ホーム</span><span>GIG LINE · HOME</span></span></h1>
-      <span class="hdr-clock" id="hdr-clock" aria-hidden="true">--:--</span>
-    </div>
+    <h1 id="screen-title" class="screen-title">Home</h1>
+    <span class="hdr-date" id="hdr-date"></span>
   </header>
 
   <main id="app">
-    <!-- ================= DASHBOARD ================= -->
-    <section id="view-dashboard" class="view active" aria-label="Dashboard">
-      <div id="period-pills" class="pills" role="tablist" aria-label="Date range">
-        <button class="pill" data-period="week">週間</button>
-        <button class="pill" data-period="month">月間</button>
-        <button class="pill" data-period="year">年間</button>
-        <button class="pill" data-period="all">全期間</button>
-      </div>
-      <div class="ticker" id="ticker" aria-hidden="true"><div class="ticker-track" id="ticker-track"></div></div>
-
-      <div class="kpi-grid" id="kpi-grid"></div>
-
-      <button id="drive-cta" class="drive-cta">
-        <svg viewBox="0 0 12 12" width="16" height="16" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>
-        <span class="led"><span class="swap"><span>運転開始 · GPS 走行記録</span><span>START DRIVE · AUTO MILES</span></span></span>
-      </button>
-
-      <div class="card offer-card" id="offer-card">
-        <div class="card-head"><h2 aria-label="Worth it?"><span class="swap"><span>受注判定</span><span>WORTH IT?</span></span></h2><span class="muted offer-avg" id="offer-avg"></span></div>
-        <div class="offer-inputs">
-          <div class="field"><label>Pay $</label><input type="number" id="offer-pay" inputmode="decimal" step="0.01" min="0" placeholder="7.50" /></div>
-          <div class="field"><label>Miles</label><input type="number" id="offer-miles" inputmode="decimal" step="0.1" min="0" placeholder="8" /></div>
-          <div class="field"><label>Est. min</label><input type="number" id="offer-min" inputmode="numeric" step="1" min="0" placeholder="25" /></div>
-        </div>
-        <div class="offer-verdict" id="offer-verdict"><div class="ov-hint muted">Enter an offer's pay and miles for an instant take / skip.</div></div>
+    <!-- ================= HOME ================= -->
+    <section id="view-dashboard" class="view active" aria-label="Home">
+      <div class="card hero" id="hero">
+        <div id="hero-head"></div>
+        <div class="climb" id="climb"></div>
+        <div class="hero-week" id="hero-week"></div>
       </div>
 
-      <div class="card route-strip" id="route-strip"></div>
+      <div class="quick" id="quick">
+        <button type="button" class="btn primary" data-quick="shift">Log a shift</button>
+        <button type="button" class="btn" data-quick="income">Add income</button>
+        <button type="button" class="btn" data-quick="expense">Add expense</button>
+      </div>
 
-      <div class="card tax-card" id="tax-card"></div>
+      <div class="card" id="home-milestones"></div>
+      <div class="card" id="home-savings"></div>
 
-      <div class="card flex-eff-card hidden" id="flex-eff-card"></div>
+      <div id="period-pills" class="segmented" role="group" aria-label="Date range">
+        <button type="button" class="seg" data-period="week">Week</button>
+        <button type="button" class="seg active" data-period="month">Month</button>
+        <button type="button" class="seg" data-period="year">Year</button>
+        <button type="button" class="seg" data-period="all">All time</button>
+      </div>
 
-      <div class="card">
-        <div class="card-head">
-          <h2 aria-label="Earnings"><span class="swap"><span>収入推移</span><span>EARNINGS</span></span></h2>
-          <div class="legend" id="earn-legend"></div>
-        </div>
+      <div class="card" id="money-card"></div>
+      <div class="card" id="gig-card"></div>
+
+      <div class="card" id="earnings-card">
+        <div class="card-head"><h2>Earnings</h2><div class="legend" id="earn-legend"></div></div>
         <div class="chart-wrap" id="chart-earnings"></div>
       </div>
-
-      <div class="card">
-        <div class="card-head"><h2 aria-label="By platform"><span class="swap"><span>事業者別</span><span>BY PLATFORM</span></span></h2></div>
-        <div class="split-bar" id="chart-platform"></div>
-        <div class="split-legend" id="platform-legend"></div>
+      <div class="card" id="source-card">
+        <div class="card-head"><h2>By source</h2></div>
+        <ul class="hbars" id="chart-source"></ul>
       </div>
-
-      <div class="card">
-        <div class="card-head"><h2 aria-label="Expenses"><span class="swap"><span>経費</span><span>EXPENSES</span></span></h2><span class="led exp-total" id="expenses-total"></span></div>
-        <div class="exp-bars" id="chart-expenses"></div>
+      <div class="card" id="expense-card">
+        <div class="card-head"><h2>Expenses</h2><span class="head-val" id="expenses-total"></span></div>
+        <ul class="hbars" id="chart-expenses"></ul>
       </div>
-
-      <div class="card">
-        <div class="card-head"><h2 aria-label="Recent shifts"><span class="swap"><span>発車標 · 直近</span><span>RECENT SHIFTS</span></span></h2></div>
-        <ul class="record-list" id="recent-shifts"></ul>
-        <div class="depboard" id="departure-board"></div>
+      <div class="card" id="recent-card">
+        <div class="card-head"><h2>Recent</h2></div>
+        <ul class="record-list" id="recent-list"></ul>
       </div>
     </section>
 
-    <!-- ================= CAMPAIGN 350 ================= -->
-    <section id="view-campaign" class="view" aria-label="Campaign 350">
-      <div class="card camp-hero" id="camp-hero"></div>
-      <div class="marquee hidden" id="camp-marquee" aria-hidden="true"><div class="marq-track" id="camp-marq-track"></div></div>
-      <div class="card week-goal" id="week-goal"></div>
-      <div class="card week-goal" id="month-goal"></div>
+    <!-- ================= GOALS ================= -->
+    <section id="view-goals" class="view" aria-label="Goals">
+      <div class="card goal" id="month-goal"></div>
+      <div class="card goal" id="week-goal"></div>
+
+      <div class="card" id="savings-card">
+        <div class="card-head"><h2>Savings goals</h2><button type="button" class="btn small" id="saving-new">New goal</button></div>
+        <form class="form inline-form hidden" id="saving-form">
+          <div class="field"><label for="saving-name">Name</label><input type="text" id="saving-name" name="name" autocomplete="off" placeholder="What it's for" required /></div>
+          <div class="row">
+            <div class="field"><label for="saving-target">Target ($)</label><input type="number" id="saving-target" name="target" step="1" min="1" inputmode="decimal" placeholder="5000" required /></div>
+            <div class="field"><label for="saving-by">By <span class="hint">optional</span></label><input type="date" id="saving-by" name="by" /></div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn danger hidden" id="saving-delete">Delete goal</button>
+            <button type="button" class="btn" id="saving-cancel">Cancel</button>
+            <button type="submit" class="btn primary" id="saving-submit">Add goal</button>
+          </div>
+        </form>
+        <ul class="save-list" id="savings-list"></ul>
+      </div>
+
+      <div class="card" id="milestones-card">
+        <div class="card-head"><h2>Milestones</h2><button type="button" class="btn small" id="ms-new">New milestone</button></div>
+        <form class="form inline-form hidden" id="ms-form">
+          <div class="field"><label for="ms-title">Milestone</label><input type="text" id="ms-title" name="title" autocomplete="off" placeholder="What has to happen" required /></div>
+          <div class="row">
+            <div class="field"><label for="ms-date">Date</label><input type="date" id="ms-date" name="date" required /></div>
+            <div class="field"><label for="ms-group">Group <span class="hint">optional</span></label><input type="text" id="ms-group" name="group" list="ms-groups" autocomplete="off" /><datalist id="ms-groups"></datalist></div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn danger hidden" id="ms-delete">Delete</button>
+            <button type="button" class="btn" id="ms-cancel">Cancel</button>
+            <button type="submit" class="btn primary" id="ms-submit">Add milestone</button>
+          </div>
+        </form>
+        <div id="ms-list"></div>
+        <details class="fold" id="ms-several">
+          <summary>Add several at once</summary>
+          <p class="muted">One per line. Pasting the same list again updates it instead of adding copies.</p>
+          <pre class="sample">2027-03-15 | Group | Milestone
+save | Goal name | 5000 | 2027-08-01</pre>
+          <textarea id="ms-paste" rows="5" spellcheck="false" aria-label="Milestones and savings goals, one per line"></textarea>
+          <div class="form-actions"><button type="button" class="btn primary" id="ms-paste-add">Add these</button></div>
+          <p class="note hidden" id="ms-paste-note" role="status"></p>
+        </details>
+      </div>
+
       <div class="card" id="traj-card">
-        <div class="card-head">
-          <h2 aria-label="Income trajectory"><span class="swap"><span>収入見通し</span><span>TRAJECTORY</span></span></h2>
-          <button type="button" class="btn ghost camp-add" id="camp-add-plan">+ Plan</button>
-        </div>
+        <div class="card-head"><h2>This week and next</h2><button type="button" class="btn small" id="goals-add-plan">Plan work</button></div>
         <div class="chart-wrap" id="traj-chart"></div>
         <div class="legend" id="traj-legend"></div>
-        <div class="traj-sum" id="traj-sum"></div>
+        <p class="note" id="traj-sum"></p>
       </div>
-      <div class="kpi-grid camp-kpis" id="camp-kpis"></div>
-      <div class="card">
-        <div class="card-head"><h2 aria-label="Last 14 days"><span class="swap"><span>直近14日</span><span>LAST 14 DAYS</span></span></h2></div>
-        <div class="chart-wrap" id="camp-chart"></div>
+
+      <div class="card" id="weeks-card">
+        <div class="card-head"><h2>Last 8 weeks against the goal</h2></div>
+        <div class="chart-wrap" id="weeks-chart"></div>
       </div>
-      <div class="card">
-        <div class="card-head">
-          <h2 aria-label="Income ledger"><span class="swap"><span>入金台帳</span><span>INCOME LEDGER</span></span></h2>
-          <button type="button" class="btn ghost camp-add" id="camp-add-income">+ Income</button>
-        </div>
-        <ul class="record-list" id="camp-ledger"></ul>
+
+      <div class="card" id="ledger-card">
+        <div class="card-head"><h2>Income, last 60 days</h2><button type="button" class="btn small" id="goals-add-income">Add income</button></div>
+        <ul class="record-list" id="ledger"></ul>
       </div>
     </section>
 
     <!-- ================= LOG ================= -->
     <section id="view-log" class="view" aria-label="Log">
-      <div class="segmented" id="log-segmented">
-        <button class="seg active" data-log="shift">Shifts</button>
-        <button class="seg" data-log="plan">Plan</button>
-        <button class="seg" data-log="expense">Expenses</button>
-        <button class="seg" data-log="trip">Trips</button>
+      <div class="segmented" id="log-segmented" role="group" aria-label="What to log">
+        <button type="button" class="seg active" data-log="shift">Income</button>
+        <button type="button" class="seg" data-log="plan">Plan</button>
+        <button type="button" class="seg" data-log="expense">Expenses</button>
+        <button type="button" class="seg hidden" data-log="trip">Past drives</button>
       </div>
 
-      <!-- Shift form -->
       <form id="shift-form" class="card form">
-        <div class="card-head"><h2 id="shift-form-title" aria-label="Log a shift"><span class="swap"><span>シフト記録</span><span>LOG A SHIFT</span></span></h2></div>
+        <div class="card-head"><h2 id="shift-form-title">Log a shift</h2></div>
         <div class="field">
-          <label>Platform 事業者</label>
+          <span class="label">Where from</span>
           <div class="choice" id="shift-platform">
             <button type="button" class="chip active" data-val="flex">Flex</button>
             <button type="button" class="chip" data-val="doordash">DoorDash</button>
-            <button type="button" class="chip" data-val="other">Other</button>
-            <button type="button" class="chip" data-val="income">収入 Income</button>
+            <button type="button" class="chip" data-val="other">Other gig</button>
+            <button type="button" class="chip" data-val="income">Other income</button>
           </div>
         </div>
         <div class="field income-only hidden">
-          <label>Source 取引先</label>
-          <input type="text" name="source" list="income-sources" placeholder="TraceHaus" autocomplete="off" />
-          <datalist id="income-sources"><option value="TraceHaus"></option><option value="Invoice"></option><option value="Consulting"></option><option value="Retainer"></option></datalist>
+          <label for="f-source">Source</label>
+          <input type="text" id="f-source" name="source" list="income-sources" placeholder="Client, employer or shop" autocomplete="off" />
+          <datalist id="income-sources"></datalist>
         </div>
         <div class="field income-only hidden">
-          <div class="time-head">
-            <label id="pay-label">Amount ($)</label>
-            <div class="mini-seg" id="pay-type" role="tablist" aria-label="Pay type">
-              <button type="button" class="active" data-pay="flat">Flat rate</button>
-              <button type="button" data-pay="hourly">Paid by hour</button>
+          <div class="label-row">
+            <span class="label" id="pay-label">Amount ($)</span>
+            <div class="segmented mini" id="pay-type" role="group" aria-label="Pay type">
+              <button type="button" class="seg active" data-pay="flat">Flat amount</button>
+              <button type="button" class="seg" data-pay="hourly">By the hour</button>
             </div>
           </div>
-          <input type="number" name="amount" step="0.01" min="0" inputmode="decimal" placeholder="500.00" aria-label="flat amount" />
-          <input type="number" name="rate" class="hidden" step="0.01" min="0" inputmode="decimal" placeholder="45.00" aria-label="hourly rate" />
+          <input type="number" name="amount" step="0.01" min="0" inputmode="decimal" placeholder="500.00" aria-label="Amount in dollars" />
+          <input type="number" name="rate" class="hidden" step="0.01" min="0" inputmode="decimal" placeholder="45.00" aria-label="Hourly rate in dollars" />
         </div>
         <div class="field flex-only" id="flex-block-field">
-          <label>Block length ブロック <span class="hint">scheduled</span></label>
+          <span class="label">Scheduled block</span>
           <div class="choice compact" id="shift-blockpreset">
             <button type="button" class="chip" data-val="1">1:00</button>
             <button type="button" class="chip" data-val="1.5">1:30</button>
@@ -187,68 +207,67 @@
             <button type="button" class="chip" data-val="4.5">4:30</button>
             <button type="button" class="chip" data-val="custom">Custom</button>
           </div>
-          <input type="number" id="shift-scheduled-custom" class="hidden" step="0.25" min="0" inputmode="decimal" placeholder="Custom block hours, e.g. 5" style="margin-top:8px" />
+          <input type="number" id="shift-scheduled-custom" class="hidden" step="0.25" min="0" inputmode="decimal" placeholder="Block hours, e.g. 5" aria-label="Custom block hours" />
         </div>
         <div class="field flex-only" id="flex-tag-field">
-          <label>Block type 種別</label>
-          <div class="choice type-choice" id="shift-tag">
-            <button type="button" class="chip type-chip" data-val="Local" style="--tc:#11a85a;--ink:#fff"><b>普通</b><em>LOCAL</em><i>Local</i></button>
-            <button type="button" class="chip type-chip" data-val="Rapid" style="--tc:#2a6fd6;--ink:#fff"><b>快速</b><em>RAPID</em><i>Rapid</i></button>
-            <button type="button" class="chip type-chip" data-val="Express" style="--tc:#f39a12;--ink:#111"><b>急行</b><em>EXP</em><i>Express</i></button>
-            <button type="button" class="chip type-chip" data-val="Rapid Express" style="--tc:#e0211b;--ink:#fff"><b>特急</b><em>LTD.EXP</em><i>Rapid Exp</i></button>
+          <span class="label">Block type</span>
+          <div class="choice compact" id="shift-tag">
+            <button type="button" class="chip" data-val="Local">Local</button>
+            <button type="button" class="chip" data-val="Rapid">Rapid</button>
+            <button type="button" class="chip" data-val="Express">Express</button>
+            <button type="button" class="chip" data-val="Rapid Express">Rapid Express</button>
           </div>
         </div>
-        <div class="field"><label>Date 日付</label><input type="date" name="date" required /></div>
+        <div class="field"><label for="f-date">Date</label><input type="date" id="f-date" name="date" required /></div>
         <div class="field" id="time-field">
-          <div class="time-head">
-            <label id="hours-label">Actual time worked 実働</label>
-            <div class="mini-seg" id="time-mode" role="tablist" aria-label="Time input mode">
-              <button type="button" class="active" data-mode="duration">Duration</button>
-              <button type="button" data-mode="range">Start – Finish</button>
+          <div class="label-row">
+            <span class="label" id="hours-label">Time worked</span>
+            <div class="segmented mini" id="time-mode" role="group" aria-label="Time input">
+              <button type="button" class="seg active" data-mode="duration">Duration</button>
+              <button type="button" class="seg" data-mode="range">Start and finish</button>
             </div>
           </div>
           <div class="hm-input" id="time-duration">
-            <input type="number" name="hoursH" min="0" step="1" inputmode="numeric" placeholder="3" aria-label="hours" /><span class="hm-unit">h</span>
-            <input type="number" name="hoursM" min="0" max="59" step="1" inputmode="numeric" placeholder="20" aria-label="minutes" /><span class="hm-unit">m</span>
+            <input type="number" name="hoursH" min="0" step="1" inputmode="numeric" placeholder="3" aria-label="Hours" /><span class="unit">h</span>
+            <input type="number" name="hoursM" min="0" max="59" step="1" inputmode="numeric" placeholder="20" aria-label="Minutes" /><span class="unit">m</span>
           </div>
           <div class="time-range hidden" id="time-range">
-            <input type="text" inputmode="numeric" class="t24" maxlength="5" placeholder="--:--" autocomplete="off" spellcheck="false" enterkeyhint="done" name="startTime" aria-label="start time" />
-            <span class="tr-arrow">→</span>
-            <input type="text" inputmode="numeric" class="t24" maxlength="5" placeholder="--:--" autocomplete="off" spellcheck="false" enterkeyhint="done" name="endTime" aria-label="finish time" />
+            <input type="text" inputmode="numeric" class="t24" maxlength="5" placeholder="--:--" autocomplete="off" spellcheck="false" enterkeyhint="done" name="startTime" aria-label="Start time" />
+            <span class="unit">to</span>
+            <input type="text" inputmode="numeric" class="t24" maxlength="5" placeholder="--:--" autocomplete="off" spellcheck="false" enterkeyhint="done" name="endTime" aria-label="Finish time" />
           </div>
-          <div class="tr-dur hidden" id="time-range-dur"></div>
+          <div class="note hidden" id="time-range-dur"></div>
         </div>
         <div class="row gig-only">
-          <div class="field"><label>Base pay 基本給 $</label><input type="number" name="gross" step="0.01" min="0" inputmode="decimal" placeholder="42.00" /></div>
-          <div class="field"><label>Tips チップ $</label><input type="number" name="tips" step="0.01" min="0" inputmode="decimal" placeholder="18.00" /></div>
+          <div class="field"><label for="f-gross">Base pay ($)</label><input type="number" id="f-gross" name="gross" step="0.01" min="0" inputmode="decimal" placeholder="42.00" /></div>
+          <div class="field"><label for="f-tips">Tips ($)</label><input type="number" id="f-tips" name="tips" step="0.01" min="0" inputmode="decimal" placeholder="18.00" /></div>
         </div>
         <div class="row gig-only">
-          <div class="field"><label>Deliveries 配達数</label><input type="number" name="jobs" step="1" min="0" inputmode="numeric" placeholder="12" /></div>
-          <div class="field"><label>Miles 走行距離</label><input type="number" name="miles" step="0.1" min="0" inputmode="decimal" placeholder="34.5" /></div>
+          <div class="field"><label for="f-jobs">Deliveries</label><input type="number" id="f-jobs" name="jobs" step="1" min="0" inputmode="numeric" placeholder="12" /></div>
+          <div class="field"><label for="f-miles">Miles</label><input type="number" id="f-miles" name="miles" step="0.1" min="0" inputmode="decimal" placeholder="34.5" /></div>
         </div>
-        <div class="field gig-only"><label>MPG this shift 燃費 <span class="hint" id="mpg-hint">blank = Settings default · fuel auto</span></label><input type="number" name="mpg" step="0.1" min="0" inputmode="decimal" placeholder="25" /></div>
-        <div class="field"><label>Notes メモ</label><input type="text" name="notes" placeholder="Morning block, downtown" /></div>
-        <div class="live-metrics" id="shift-live"></div>
+        <div class="field gig-only"><label for="f-mpg">MPG this shift <span class="hint">blank uses your default</span></label><input type="number" id="f-mpg" name="mpg" step="0.1" min="0" inputmode="decimal" placeholder="25" /></div>
+        <div class="field"><label for="f-notes">Notes</label><input type="text" id="f-notes" name="notes" /></div>
+        <div class="live" id="shift-live" aria-live="polite"></div>
         <div class="form-actions">
-          <button type="button" class="btn ghost" id="shift-reset">Clear</button>
-          <button type="submit" class="btn primary" id="shift-submit">Save shift 保存</button>
+          <button type="button" class="btn" id="shift-reset">Clear</button>
+          <button type="submit" class="btn primary" id="shift-submit">Save shift</button>
         </div>
       </form>
 
-      <!-- Plan form (planner: pre-plan blocks/shifts with estimated earnings) -->
       <form id="plan-form" class="card form hidden">
-        <div class="card-head"><h2 id="plan-form-title" aria-label="Plan a block"><span class="swap"><span>予定を立てる</span><span>PLAN A BLOCK</span></span></h2><button type="button" class="btn ghost camp-add" id="plan-import">カレンダー取込 Import</button></div>
+        <div class="card-head"><h2 id="plan-form-title">Plan work</h2></div>
         <div class="field">
-          <label>Platform 事業者</label>
+          <span class="label">Where from</span>
           <div class="choice" id="plan-platform">
             <button type="button" class="chip active" data-val="flex">Flex</button>
             <button type="button" class="chip" data-val="doordash">DoorDash</button>
-            <button type="button" class="chip" data-val="other">Other</button>
-            <button type="button" class="chip" data-val="income">収入 Income</button>
+            <button type="button" class="chip" data-val="other">Other gig</button>
+            <button type="button" class="chip" data-val="income">Other income</button>
           </div>
         </div>
         <div class="field plan-flex">
-          <label>Block length <span class="hint">sets the finish from the start</span></label>
+          <span class="label">Block length</span>
           <div class="choice compact" id="plan-blockpreset">
             <button type="button" class="chip" data-val="1">1:00</button>
             <button type="button" class="chip" data-val="1.5">1:30</button>
@@ -261,146 +280,124 @@
           </div>
         </div>
         <div class="field plan-flex">
-          <label>Block type 種別</label>
-          <div class="choice type-choice" id="plan-tag">
-            <button type="button" class="chip type-chip" data-val="Local" style="--tc:#11a85a;--ink:#fff"><b>普通</b><em>LOCAL</em><i>Local</i></button>
-            <button type="button" class="chip type-chip" data-val="Rapid" style="--tc:#2a6fd6;--ink:#fff"><b>快速</b><em>RAPID</em><i>Rapid</i></button>
-            <button type="button" class="chip type-chip" data-val="Express" style="--tc:#f39a12;--ink:#111"><b>急行</b><em>EXP</em><i>Express</i></button>
-            <button type="button" class="chip type-chip" data-val="Rapid Express" style="--tc:#e0211b;--ink:#fff"><b>特急</b><em>LTD.EXP</em><i>Rapid Exp</i></button>
+          <span class="label">Block type</span>
+          <div class="choice compact" id="plan-tag">
+            <button type="button" class="chip" data-val="Local">Local</button>
+            <button type="button" class="chip" data-val="Rapid">Rapid</button>
+            <button type="button" class="chip" data-val="Express">Express</button>
+            <button type="button" class="chip" data-val="Rapid Express">Rapid Express</button>
           </div>
         </div>
         <div class="field plan-income hidden">
-          <label>Source 取引先</label>
-          <input type="text" name="source" list="income-sources" placeholder="TraceHaus" autocomplete="off" />
+          <label for="p-source">Source</label>
+          <input type="text" id="p-source" name="source" list="income-sources" placeholder="Client, employer or shop" autocomplete="off" />
         </div>
-        <div class="field"><label>Date 日付</label><input type="date" name="date" required /></div>
+        <div class="field"><label for="p-date">Date</label><input type="date" id="p-date" name="date" required /></div>
         <div class="field">
-          <label>Start → Finish 発 → 着 <span class="hint" id="plan-time-hint"></span></label>
+          <span class="label">Start and finish <span class="hint" id="plan-time-hint"></span></span>
           <div class="time-range">
-            <input type="text" inputmode="numeric" class="t24" maxlength="5" placeholder="--:--" autocomplete="off" spellcheck="false" enterkeyhint="done" name="startTime" aria-label="planned start" />
-            <span class="tr-arrow">→</span>
-            <input type="text" inputmode="numeric" class="t24" maxlength="5" placeholder="--:--" autocomplete="off" spellcheck="false" enterkeyhint="done" name="endTime" aria-label="planned finish" />
+            <input type="text" inputmode="numeric" class="t24" maxlength="5" placeholder="--:--" autocomplete="off" spellcheck="false" enterkeyhint="done" name="startTime" aria-label="Planned start" />
+            <span class="unit">to</span>
+            <input type="text" inputmode="numeric" class="t24" maxlength="5" placeholder="--:--" autocomplete="off" spellcheck="false" enterkeyhint="done" name="endTime" aria-label="Planned finish" />
           </div>
-          <div class="tr-dur hidden" id="plan-dur"></div>
+          <div class="note hidden" id="plan-dur"></div>
         </div>
         <div class="field">
-          <label>Estimated earnings 見込 $ <span class="hint" id="plan-est-hint"></span></label>
-          <input type="number" name="estimate" step="0.01" min="0" inputmode="decimal" placeholder="84.00" />
+          <label for="p-est">Expected pay ($) <span class="hint" id="plan-est-hint"></span></label>
+          <input type="number" id="p-est" name="estimate" step="0.01" min="0" inputmode="decimal" placeholder="84.00" />
         </div>
-        <div class="field"><label>Note メモ <span class="hint">optional</span></label><input type="text" name="note" placeholder="Surge zone, pick up at 9" /></div>
-        <div class="plan-check" id="plan-check"></div>
+        <div class="field"><label for="p-note">Note <span class="hint">optional</span></label><input type="text" id="p-note" name="note" /></div>
+        <div class="live" id="plan-check"></div>
         <div class="form-actions">
-          <button type="button" class="btn ghost" id="plan-reset">Clear</button>
-          <button type="submit" class="btn primary" id="plan-submit">Save plan 保存</button>
+          <button type="button" class="btn" id="plan-reset">Clear</button>
+          <button type="submit" class="btn primary" id="plan-submit">Save plan</button>
         </div>
       </form>
 
-      <!-- Expense form -->
       <form id="expense-form" class="card form hidden">
-        <div class="card-head"><h2 id="expense-form-title" aria-label="Log an expense"><span class="swap"><span>経費を記録</span><span>LOG AN EXPENSE</span></span></h2></div>
+        <div class="card-head"><h2 id="expense-form-title">Add an expense</h2></div>
         <div class="row">
-          <div class="field"><label>Date 日付</label><input type="date" name="date" required /></div>
-          <div class="field"><label>Amount 金額 $</label><input type="number" name="amount" step="0.01" min="0" inputmode="decimal" placeholder="45.00" required /></div>
+          <div class="field"><label for="e-date">Date</label><input type="date" id="e-date" name="date" required /></div>
+          <div class="field"><label for="e-amount">Amount ($)</label><input type="number" id="e-amount" name="amount" step="0.01" min="0" inputmode="decimal" placeholder="45.00" required /></div>
         </div>
-        <div class="field"><label>Category 区分</label><select name="category" id="expense-category"></select></div>
-        <div class="field"><label>Platform 事業者 <span class="hint">optional</span></label>
+        <div class="field"><label for="expense-category">Category</label><select name="category" id="expense-category"></select></div>
+        <div class="field"><span class="label">For <span class="hint">optional</span></span>
           <div class="choice" id="expense-platform">
-            <button type="button" class="chip active" data-val="">Any</button>
+            <button type="button" class="chip active" data-val="">Anything</button>
             <button type="button" class="chip" data-val="flex">Flex</button>
             <button type="button" class="chip" data-val="doordash">DoorDash</button>
           </div>
         </div>
-        <div class="field"><label>Note メモ</label><input type="text" name="note" placeholder="Costco gas" /></div>
+        <div class="field"><label for="e-note">Note</label><input type="text" id="e-note" name="note" /></div>
         <div class="form-actions">
-          <button type="button" class="btn ghost" id="expense-reset">Clear</button>
-          <button type="submit" class="btn primary" id="expense-submit">Save expense 保存</button>
+          <button type="button" class="btn" id="expense-reset">Clear</button>
+          <button type="submit" class="btn primary" id="expense-submit">Save expense</button>
         </div>
       </form>
 
-      <div class="card">
-        <div class="card-head"><h2 id="log-list-title">Shifts &amp; income</h2></div>
+      <div class="card" id="log-card">
+        <div class="card-head"><h2 id="log-list-title">Shifts and income</h2></div>
         <ul class="record-list" id="log-list"></ul>
       </div>
     </section>
 
     <!-- ================= TRENDS ================= -->
     <section id="view-trends" class="view" aria-label="Trends">
-      <div class="card hidden" id="flex-tag-card">
-        <div class="card-head"><h2 aria-label="Flex $/hour by block type"><span class="swap"><span>種別別 時給</span><span>FLEX $/HR BY TYPE</span></span></h2><span class="muted head-note" id="flex-tag-best"></span></div>
-        <ul class="tag-bars" id="flex-tag-list"></ul>
-      </div>
-
-      <div class="card" id="best-hours-card">
-        <div class="card-head"><h2 aria-label="Best hours"><span class="swap"><span>最適時間 · 曜日 × 時間帯</span><span>BEST HOURS</span></span></h2></div>
-        <div class="bh-filters" id="bh-filters"></div>
-        <div class="bh-body">
-          <div class="bh-main"><div class="bh-scroll" id="bh-grid"></div><div class="bh-legend muted" id="bh-legend"></div></div>
-          <div class="bh-side" id="bh-side"></div>
-        </div>
-      </div>
-
       <div class="card">
-        <div class="card-head"><h2 aria-label="Weekly net income"><span class="swap"><span>週間純利益</span><span>WEEKLY NET</span></span></h2><span class="muted head-note" id="trend-net-note"></span></div>
+        <div class="card-head"><h2>Weekly net</h2><span class="muted" id="trend-net-note"></span></div>
         <div class="chart-wrap" id="chart-weekly-net"></div>
       </div>
       <div class="card">
-        <div class="card-head"><h2 aria-label="Effective $/hour trend"><span class="swap"><span>時給推移</span><span>$/HR TREND</span></span></h2><span class="led head-val" id="hourly-latest"></span></div>
-        <div class="chart-wrap" id="chart-hourly"></div>
-      </div>
-      <div class="card">
-        <div class="card-head">
-          <h2 aria-label="Income vs expenses (monthly)"><span class="swap"><span>収入と経費</span><span>INCOME VS EXPENSES</span></span></h2>
-          <span class="muted head-note"><i class="sq" style="background:#e8f1ff"></i>in <i class="sq" style="background:#ff6b5f"></i>out</span>
-        </div>
+        <div class="card-head"><h2>Income and expenses by month</h2><div class="legend" id="ie-legend"></div></div>
         <div class="chart-wrap" id="chart-income-expense"></div>
       </div>
       <div class="card">
-        <div class="card-head"><h2 aria-label="Best day of week"><span class="swap"><span>曜日別</span><span>BEST DAY</span></span></h2><span class="muted head-note" id="dow-best"></span></div>
+        <div class="card-head"><h2>Gig pay per hour</h2><span class="head-val" id="hourly-latest"></span></div>
+        <div class="chart-wrap" id="chart-hourly"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Average shift by weekday</h2><span class="muted" id="dow-best"></span></div>
         <div class="chart-wrap" id="chart-dow"></div>
       </div>
-
+      <div class="card hidden" id="flex-tag-card">
+        <div class="card-head"><h2>Flex pay per hour by block type</h2></div>
+        <ul class="hbars" id="flex-tag-list"></ul>
+      </div>
       <div class="card" id="tax-summary-card">
-        <div class="card-head">
-          <h2 aria-label="Tax summary"><span class="swap"><span>年間 税金まとめ</span><span>YEAR-END TAX</span></span></h2>
-          <select id="tax-year" aria-label="Tax year"></select>
-        </div>
+        <div class="card-head"><h2>Tax summary</h2><select id="tax-year" aria-label="Tax year"></select></div>
         <div id="tax-summary-body"></div>
-        <div class="btn-grid2">
+        <div class="btn-row">
           <button type="button" class="btn" id="tax-export-csv">Export CSV</button>
-          <button type="button" class="btn" id="tax-print">Print / PDF</button>
+          <button type="button" class="btn" id="tax-print">Print or save PDF</button>
         </div>
-        <p class="muted tax-disclaimer">Estimate only — not tax advice. You generally deduct the <b>larger</b> of the standard mileage rate <b>or</b> actual vehicle expenses (not both); other business expenses are separate. Confirm with a tax professional.</p>
+        <p class="muted small">An estimate, not tax advice. You generally deduct the larger of the standard mileage rate or your actual vehicle expenses, not both. Check with a tax professional.</p>
       </div>
     </section>
 
-    <!-- ================= PLANNING DESK (desktop) ================= -->
-    <section id="view-desk" class="view" aria-label="Planning desk">
+    <!-- ================= PLAN DESK (desktop) ================= -->
+    <section id="view-desk" class="view" aria-label="Plan desk">
       <div class="desk-head">
         <div class="desk-weeknav">
-          <button type="button" class="btn ghost desk-arrow" id="desk-prev" aria-label="Previous week">‹</button>
-          <span class="desk-week"><span class="led" id="desk-week-label"></span><small class="muted" id="desk-week-sub"></small></span>
-          <button type="button" class="btn ghost desk-arrow" id="desk-next" aria-label="Next week">›</button>
-          <button type="button" class="btn ghost hidden" id="desk-today">今週 This week</button>
+          <button type="button" class="btn desk-arrow" id="desk-prev" aria-label="Previous week">‹</button>
+          <span class="desk-week"><b id="desk-week-label"></b><small class="muted" id="desk-week-sub"></small></span>
+          <button type="button" class="btn desk-arrow" id="desk-next" aria-label="Next week">›</button>
+          <button type="button" class="btn hidden" id="desk-today">This week</button>
         </div>
-        <span class="desk-spacer"></span>
-        <button type="button" class="btn ghost" id="desk-copy">前週を複製 · Copy last week</button>
-        <div class="segmented desk-heat-seg" id="desk-heat-seg" role="group" aria-label="Best-hours shading">
-          <button type="button" class="seg" data-heat="0">Plain</button>
-          <button type="button" class="seg active" data-heat="1">最適時間 Best hours</button>
-        </div>
+        <button type="button" class="btn" id="desk-copy">Copy last week</button>
       </div>
       <div class="card desk-goal" id="desk-goal"></div>
       <div class="desk-body">
-        <section class="card desk-grid-card" aria-label="Weekly timetable">
+        <section class="card desk-grid-card" aria-label="Week timetable">
           <div class="desk-scroll"><div class="desk-grid" id="desk-grid"></div></div>
           <div class="desk-legend muted">
-            <span><i class="lg-plan"></i>planned</span><span><i class="lg-log"></i>logged</span><span><i class="lg-warn"></i>overlap</span>
-            <span>Drag down a column to add · drag a block to move · pull its bottom edge to resize</span>
+            <span><i class="lg-plan"></i>Planned</span><span><i class="lg-log"></i>Logged</span><span><i class="lg-warn"></i>Overlap</span>
+            <span>Drag down a column to add. Drag a block to move it, or its bottom edge to resize.</span>
           </div>
         </section>
         <aside class="desk-side">
           <section class="card" id="desk-sugg-card">
-            <div class="card-head"><h2 aria-label="Fill the gap"><span class="swap"><span>隙間埋め</span><span>FILL THE GAP</span></span></h2><span class="muted head-note">best open slots · last 90 days</span></div>
+            <div class="card-head"><h2>Fill the gap</h2></div>
+            <p class="muted small">Open times that paid well for you in the last 90 days.</p>
             <ul class="desk-sugg" id="desk-sugg"></ul>
             <p class="d-gap muted" id="desk-gap-line"></p>
           </section>
@@ -409,134 +406,30 @@
       </div>
     </section>
 
-    <!-- ================= IMPORT ================= -->
-    <section id="view-import" class="view" aria-label="Import">
-      <div class="card" id="cal-card">
-        <div class="card-head"><h2 aria-label="Calendar → planner"><span class="swap"><span>カレンダー → 予定</span><span>CALENDAR → PLANNER</span></span></h2></div>
-        <p class="muted">Bring blocks and shifts you've already scheduled into <b>Log → Plan</b>: an <b>.ics</b> calendar file (Google / Apple / Outlook export) or a <b>screenshot</b> of your schedule (e.g. the Flex calendar). You review everything before it's added; past events are skipped.</p>
-        <div class="field"><label>Unrecognized entries default to</label>
-          <div class="choice" id="cal-platform">
-            <button type="button" class="chip active" data-val="flex">Flex</button>
-            <button type="button" class="chip" data-val="doordash">DoorDash</button>
-            <button type="button" class="chip" data-val="other">Other</button>
-            <button type="button" class="chip" data-val="income">収入 Income</button>
-          </div>
-        </div>
-        <div class="row">
-          <label class="dropzone" id="cal-ics-drop">
-            <input type="file" id="cal-ics-file" accept=".ics,.ical,.ifb,.icalendar,text/calendar" hidden />
-            <span class="dz-icon led">.ICS</span>
-            <span>Calendar file (.ics)</span>
-          </label>
-          <label class="dropzone" id="cal-img-drop">
-            <input type="file" id="cal-img-file" accept="image/*" multiple hidden />
-            <span class="dz-icon led">IMG</span>
-            <span>Schedule screenshot(s)</span>
-          </label>
-        </div>
-        <div id="cal-status" class="ocr-status hidden"></div>
-        <div id="cal-preview" class="hidden"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-head"><h2 aria-label="Screenshot import (OCR)"><span class="swap"><span>スクショ取込 · 収入</span><span>SCREENSHOT (OCR)</span></span></h2></div>
-        <p class="muted">Snap or upload a screenshot of your Flex or Dasher earnings screen. The app reads the amounts, miles and counts for you to review before saving.</p>
-        <div class="choice" id="ocr-platform">
-          <button type="button" class="chip active" data-val="">Auto-detect</button>
-          <button type="button" class="chip" data-val="flex">Flex</button>
-          <button type="button" class="chip" data-val="doordash">DoorDash</button>
-        </div>
-        <label class="dropzone" id="ocr-drop">
-          <input type="file" id="ocr-file" accept="image/*" capture="environment" hidden />
-          <span class="dz-icon led">IMG</span>
-          <span>Tap to take a photo or choose a screenshot</span>
-        </label>
-        <div id="ocr-status" class="ocr-status hidden"></div>
-        <div id="ocr-preview" class="hidden"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-head"><h2 aria-label="CSV import"><span class="swap"><span>CSV 取込</span><span>CSV IMPORT</span></span></h2></div>
-        <p class="muted">Import an earnings CSV (e.g. DoorDash weekly earnings export, or any spreadsheet with date/earnings/miles columns).</p>
-        <div class="choice" id="csv-platform">
-          <button type="button" class="chip active" data-val="">Auto / mixed</button>
-          <button type="button" class="chip" data-val="flex">All Flex</button>
-          <button type="button" class="chip" data-val="doordash">All Dasher</button>
-        </div>
-        <label class="dropzone" id="csv-drop">
-          <input type="file" id="csv-file" accept=".csv,text/csv" hidden />
-          <span class="dz-icon led">.CSV</span>
-          <span>Tap to choose a CSV file</span>
-        </label>
-        <div id="csv-preview" class="hidden"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-head"><h2 aria-label="Email-assisted import"><span class="swap"><span>メール取込</span><span>EMAIL-ASSISTED</span></span></h2></div>
-        <p class="muted">Amazon Flex and DoorDash email you every payout. Ask Claude (with your Gmail connected) to pull those deposit emails and generate a CSV, then import it above. Amazon Flex and DoorDash don't offer a public driver API, so this is the closest thing to automatic.</p>
-      </div>
-    </section>
-
     <!-- ================= SETTINGS ================= -->
     <section id="view-settings" class="view" aria-label="Settings">
-      <div class="card form">
-        <div class="card-head"><h2 aria-label="Settings"><span class="swap"><span>料率</span><span>RATES</span></span></h2></div>
-        <div class="field">
-          <label>IRS mileage rate 走行控除 $/mi</label>
-          <input type="number" id="set-mileage" step="0.01" min="0" inputmode="decimal" />
-        </div>
-        <div class="field">
-          <label>Tax set-aside 税金積立 % of profit</label>
-          <input type="number" id="set-taxrate" step="1" min="0" max="60" inputmode="numeric" />
+      <div class="card form" id="rates-card">
+        <div class="card-head"><h2>Rates</h2></div>
+        <div class="row">
+          <div class="field"><label for="set-taxrate">Set aside for tax (% of profit)</label><input type="number" id="set-taxrate" step="1" min="0" max="60" inputmode="numeric" /></div>
+          <div class="field"><label for="set-mileage">IRS mileage rate ($ per mile)</label><input type="number" id="set-mileage" step="0.01" min="0" inputmode="decimal" /></div>
         </div>
         <div class="row">
-          <div class="field"><label>Min $/mile 受注判定</label><input type="number" id="set-minmile" step="0.05" min="0" inputmode="decimal" /></div>
-          <div class="field"><label>Min $/hour 受注判定</label><input type="number" id="set-minhour" step="1" min="0" inputmode="numeric" /></div>
-        </div>
-        <div class="row">
-          <div class="field"><label>Fuel price 燃料 $/gal</label><input type="number" id="set-fuelprice" step="0.01" min="0" inputmode="decimal" /></div>
-          <div class="field"><label>Vehicle MPG 燃費</label><input type="number" id="set-mpg" step="0.1" min="0" inputmode="decimal" /></div>
+          <div class="field"><label for="set-fuelprice">Fuel price ($ per gallon)</label><input type="number" id="set-fuelprice" step="0.01" min="0" inputmode="decimal" /></div>
+          <div class="field"><label for="set-mpg">Your car's MPG</label><input type="number" id="set-mpg" step="0.1" min="0" inputmode="decimal" /></div>
         </div>
         <div class="field">
-          <label>Week starts on 週の始まり</label>
-          <select id="set-weekstart"><option value="1">Monday 月曜</option><option value="0">Sunday 日曜</option></select>
+          <label for="set-weekstart">Week starts on</label>
+          <select id="set-weekstart"><option value="1">Monday</option><option value="0">Sunday</option></select>
         </div>
-      </div>
-
-      <div class="card" id="display-card">
-        <div class="card-head"><h2 aria-label="Display"><span class="swap"><span>表示</span><span>DISPLAY</span></span></h2></div>
-        <div class="field">
-          <label>Labels 表示言語</label>
-          <div class="segmented label-mode" id="label-mode" role="group" aria-label="Label language">
-            <button type="button" class="seg" data-labels="both">切替 Switch</button>
-            <button type="button" class="seg" data-labels="en">English</button>
-            <button type="button" class="seg" data-labels="jp">日本語</button>
-          </div>
-          <p class="muted sync-tip">Switch flips every bilingual label between 日本語 and English every 6 seconds; pick one to hold it still.</p>
-        </div>
-      </div>
-
-      <div class="card" id="vision-card">
-        <div class="card-head"><h2 aria-label="Claude"><span class="swap"><span>Claude 連携</span><span>CLAUDE FEATURES</span></span></h2><span class="sync-pill" id="vision-pill">Off</span></div>
-        <p class="muted">Add your Anthropic API key to switch on Claude-powered features. Anything Claude reads is sent to Anthropic and billed to your Anthropic account (a cent or two each) — and only when you tap a button. The key stays on this device only: it isn't synced or included in backups, so add it on each device you use.</p>
-        <div class="field">
-          <label for="vision-key">Anthropic API key</label>
-          <input type="password" id="vision-key" placeholder="sk-ant-…" autocomplete="off" spellcheck="false" />
-        </div>
-        <div class="btn-grid2">
-          <button type="button" class="btn primary" id="vision-save">Save &amp; test</button>
-          <button type="button" class="btn ghost" id="vision-remove">Remove key</button>
-        </div>
-        <p class="muted sync-tip" id="vision-status"></p>
-        <div class="claude-features" id="claude-features" role="group" aria-label="Claude features"></div>
       </div>
 
       <div class="card" id="sync-card">
-        <div class="card-head"><h2 aria-label="Cloud sync"><span class="swap"><span>同期</span><span>CLOUD SYNC</span></span></h2><span class="sync-pill" id="sync-pill">Off</span></div>
-        <p class="muted" id="sync-intro">Plan on desktop, log on your phone — every shift, plan and expense syncs on its own, so edits on both devices merge instead of overwriting. Optional; the app works fully on-device without it.</p>
+        <div class="card-head"><h2>Cloud sync</h2><span class="pill" id="sync-pill">Off</span></div>
+        <p class="muted" id="sync-intro">Log on your phone, plan on your computer. Edits on both merge on their own. The app also works fully on-device without it.</p>
 
         <div class="field hidden" id="sync-config-field">
-          <label>Firebase config <span class="hint">paste the <code>firebaseConfig</code> object · <a href="#" id="sync-guide-toggle">setup guide</a></span></label>
+          <label for="sync-config">Firebase config <span class="hint">paste the <code>firebaseConfig</code> object. <a href="#" id="sync-guide-toggle">Setup guide</a></span></label>
           <div class="sync-guide hidden" id="sync-guide">
             <ol class="muted">
               <li>Create a free project at <b>console.firebase.google.com</b>, add a <b>Web app</b> and copy its <code>firebaseConfig</code>.</li>
@@ -558,15 +451,15 @@ service cloud.firestore {
         </div>
 
         <div id="sync-auth" class="hidden">
-          <button type="button" class="btn primary sync-google" id="sync-google">Sign in with Google · Google でログイン</button>
-          <p class="muted sync-tip">Use the same sign-in on every device. <a href="#" id="sync-email-toggle">Use email instead</a></p>
-          <form class="hidden" id="sync-email-box" onsubmit="return false">
+          <button type="button" class="btn primary wide" id="sync-google">Sign in with Google</button>
+          <p class="muted small">Use the same sign-in on every device. <a href="#" id="sync-email-toggle">Use email instead</a></p>
+          <form class="form hidden" id="sync-email-box" onsubmit="return false">
             <div class="row">
-              <div class="field"><label>Email</label><input type="email" id="sync-email" autocomplete="username" placeholder="you@example.com" /></div>
-              <div class="field"><label>Password</label><input type="password" id="sync-pass" autocomplete="current-password" placeholder="••••••••" /></div>
+              <div class="field"><label for="sync-email">Email</label><input type="email" id="sync-email" autocomplete="username" placeholder="you@example.com" /></div>
+              <div class="field"><label for="sync-pass">Password</label><input type="password" id="sync-pass" autocomplete="current-password" /></div>
             </div>
             <div class="form-actions">
-              <button type="button" class="btn ghost" id="sync-signup">Create account</button>
+              <button type="button" class="btn" id="sync-signup">Create account</button>
               <button type="button" class="btn primary" id="sync-signin">Sign in</button>
             </div>
           </form>
@@ -574,102 +467,89 @@ service cloud.firestore {
 
         <div id="sync-account" class="hidden">
           <p class="muted">Signed in as <b id="sync-account-email"></b></p>
-          <p class="muted sync-tip" id="sync-status-text">—</p>
-          <div class="btn-grid2">
+          <p class="muted small" id="sync-status-text"></p>
+          <div class="btn-row">
             <button type="button" class="btn" id="sync-now">Sync now</button>
             <button type="button" class="btn" id="sync-signout">Sign out</button>
           </div>
-          <p class="muted sync-tip hidden" id="sync-change-wrap"><a href="#" id="sync-change-config">Change Firebase config</a></p>
-          <div class="sync-raycast">
-            <button type="button" class="btn ghost" id="sync-raycast">Raycast 連携 · Copy Raycast key</button>
-            <p class="muted sync-tip">Paste it into Raycast → Gig Tracker → preferences. It signs Raycast in as you — treat it like a password.</p>
+          <p class="muted small hidden" id="sync-change-wrap"><a href="#" id="sync-change-config">Change Firebase config</a></p>
+          <div class="sync-key">
+            <button type="button" class="btn" id="sync-raycast">Copy Raycast key</button>
+            <p class="muted small">For Raycast, Claude and the milestone sync. It signs them in as you, so treat it like a password.</p>
           </div>
         </div>
 
-        <p class="muted sync-error hidden" id="sync-error"></p>
+        <p class="note err hidden" id="sync-error" role="alert"></p>
       </div>
 
-      <div class="card">
-        <div class="card-head"><h2 aria-label="Backup &amp; data"><span class="swap"><span>バックアップ</span><span>BACKUP &amp; DATA</span></span></h2></div>
-        <p class="muted">Your data lives in this browser (and in your Firebase project if cloud sync is on). Back it up regularly — clearing browser data will erase the local copy.</p>
-        <div class="btn-grid2">
-          <button class="btn" id="export-json">Export JSON</button>
-          <button class="btn" id="export-csv">Export CSV</button>
-          <label class="btn span2" for="import-json-file">Restore from backup 復元</label>
-          <input type="file" id="import-json-file" accept=".json,application/json" hidden />
-          <button class="btn danger span2" id="clear-all">Erase all data 全削除</button>
+      <div class="card" id="vision-card">
+        <div class="card-head"><h2>Claude</h2><span class="pill" id="vision-pill">Off</span></div>
+        <p class="muted">Add your Anthropic API key to turn on Claude features. What Claude reads is sent to Anthropic and billed to your account, about two cents each, and only when you tap a button. The key stays on this device and isn't synced or backed up.</p>
+        <div class="field">
+          <label for="vision-key">Anthropic API key</label>
+          <input type="password" id="vision-key" placeholder="sk-ant-…" autocomplete="off" spellcheck="false" />
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn primary" id="vision-save">Save and test</button>
+          <button type="button" class="btn" id="vision-remove">Remove key</button>
+        </div>
+        <p class="muted small" id="vision-status" role="status"></p>
+        <div class="claude-features" id="claude-features" role="group" aria-label="Claude features"></div>
+      </div>
+
+      <div class="card" id="backup-card">
+        <div class="card-head"><h2>Backup</h2></div>
+        <p class="muted">Your data lives in this browser, and in your cloud account if sync is on. Clearing browser data erases the copy here.</p>
+        <div class="btn-row">
+          <button type="button" class="btn" id="export-json">Download backup</button>
+          <button type="button" class="btn" id="export-csv">Export CSV</button>
+          <label class="btn" for="import-json-file" id="restore-label">Restore from backup</label>
+          <input type="file" id="import-json-file" accept=".json,application/json" class="visually-hidden" />
+          <button type="button" class="btn danger" id="clear-all">Erase all data</button>
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-head"><h2 aria-label="Install"><span class="swap"><span>インストール</span><span>INSTALL</span></span></h2></div>
-        <p class="muted" id="install-hint">iPhone: Share → <strong>Add to Home Screen</strong>. Android / desktop: menu → Install app. Works offline once installed.</p>
-        <button class="btn primary hidden" id="install-btn">インストール Install app</button>
+      <div class="card" id="install-card">
+        <div class="card-head"><h2>Install</h2></div>
+        <p class="muted" id="install-hint">On iPhone, tap Share, then Add to Home Screen. On Android or a computer, open the browser menu and choose Install app. It works offline once installed.</p>
+        <button type="button" class="btn primary hidden" id="install-btn">Install app</button>
       </div>
 
-      <p class="version muted">Gig Tracker · 白色LED · v36</p>
+      <p class="version muted small">Summit, version 37</p>
     </section>
   </main>
 
-  <nav class="tabbar" role="tablist" aria-label="Sections">
-    <button class="tab active" data-view="dashboard"><span class="line-mark" style="--c:#80c241"><i>GT</i><b>01</b></span><span>ホーム</span></button>
-    <button class="tab" data-view="campaign"><span class="line-mark num3" style="--c:#f5a524"><i>GT</i><b>350</b></span><span>350</span></button>
-    <button class="tab" data-view="log"><span class="line-mark" style="--c:#00b2e5"><i>GT</i><b>03</b></span><span>記録</span></button>
-    <button class="tab" data-view="trends"><span class="line-mark" style="--c:#f15a22"><i>GT</i><b>04</b></span><span>分析</span></button>
-    <button class="tab" data-view="import"><span class="line-mark" style="--c:#00ac9a"><i>GT</i><b>05</b></span><span>取込</span></button>
-    <button class="tab" data-view="settings"><span class="line-mark" style="--c:#4a5fd0"><i>GT</i><b>06</b></span><span>設定</span></button>
+  <nav class="tabbar" aria-label="Sections">
+    <button type="button" class="tab active" data-view="dashboard"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span>Home</span></button>
+    <button type="button" class="tab" data-view="goals"><svg class="ic" aria-hidden="true"><use href="#i-goals"/></svg><span>Goals</span></button>
+    <button type="button" class="tab" data-view="log"><svg class="ic" aria-hidden="true"><use href="#i-log"/></svg><span>Log</span></button>
+    <button type="button" class="tab" data-view="trends"><svg class="ic" aria-hidden="true"><use href="#i-trends"/></svg><span>Trends</span></button>
+    <button type="button" class="tab" data-view="settings"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span>Settings</span></button>
   </nav>
 
-  <!-- ================= DRIVE OVERLAY ================= -->
-  <div id="drive-overlay" class="drive-overlay hidden" role="dialog" aria-label="Drive tracker">
-    <div class="drive-inner">
-      <div class="drive-top">
-        <div class="drive-status" id="drive-state">GPS 取得中 · GETTING GPS…</div>
-        <span class="muted"><span class="swap"><span>運転モード</span><span>DRIVE MODE</span></span></span>
-      </div>
-      <div class="drive-centre">
-        <span class="muted drive-lbl"><span class="swap"><span>走行距離</span><span>DISTANCE</span></span></span>
-        <div class="drive-odometer"><span id="drive-miles">0.00</span></div>
-        <div class="led drive-unit">mi · マイル</div>
-        <div class="drive-meta"><span id="drive-time">00:00</span> elapsed 経過<span id="drive-accuracy"></span></div>
-        <div class="drive-meta" id="drive-deduction">$0.00 mileage deduction so far</div>
-      </div>
-      <div class="marquee drive-marq" aria-hidden="true"><div class="marq-track"><span>画面をつけたままにしてください</span><span>◆</span><span>KEEP THE SCREEN ON WHILE DRIVING</span><span>◆</span><span>黒い画面は省電力</span><span>◆</span><span>画面をつけたままにしてください</span><span>◆</span><span>KEEP THE SCREEN ON WHILE DRIVING</span><span>◆</span><span>黒い画面は省電力</span><span>◆</span></div></div>
-      <div class="drive-actions">
-        <button class="btn big primary" id="drive-stop">停止して保存 · STOP &amp; SAVE</button>
-        <button class="btn big ghost" id="drive-cancel">破棄 · DISCARD</button>
-      </div>
-    </div>
-  </div>
-
   <div id="update-banner" class="update-banner hidden" role="status" aria-live="polite">
-    <span class="ub-text">新版あり · New version available</span>
+    <span>A new version is ready.</span>
     <div class="ub-actions">
-      <button id="update-dismiss" class="ub-btn">Later</button>
-      <button id="update-apply" class="ub-btn primary">Refresh</button>
+      <button type="button" id="update-dismiss" class="btn small">Later</button>
+      <button type="button" id="update-apply" class="btn small primary">Refresh</button>
     </div>
   </div>
 
-  <!-- A planned block has finished: log it? (Home screen) -->
+  <!-- A planned block has started: log it? (Home) -->
   <div id="due-sheet" class="due-sheet hidden" role="dialog" aria-labelledby="due-title">
     <div class="due-backdrop" data-due="later"></div>
     <div class="due-panel">
-      <div class="due-head">
-        <span class="led due-title" id="due-title"><span class="swap"><span>ブロック · 記録しますか</span><span>LOG THIS BLOCK?</span></span></span>
-        <span class="muted due-count" id="due-count"></span>
-      </div>
+      <div class="card-head"><h2 id="due-title">Log this block?</h2><span class="muted" id="due-count"></span></div>
       <div class="due-body" id="due-body"></div>
-      <div class="due-actions">
-        <button type="button" class="btn primary due-log" data-due="log">記録 · Log it</button>
-        <div class="due-row">
-          <button type="button" class="btn ghost" data-due="later">後で · Later</button>
-          <button type="button" class="btn ghost due-skip" data-due="skip">未実施 · Didn’t work it</button>
-        </div>
+      <button type="button" class="btn primary wide due-log" data-due="log">Log it</button>
+      <div class="btn-row">
+        <button type="button" class="btn" data-due="later">Ask me later</button>
+        <button type="button" class="btn due-skip" data-due="skip">I didn't work it</button>
       </div>
     </div>
   </div>
 
-  <div id="toast" class="toast hidden"></div>
+  <div id="toast" class="toast hidden" role="status"></div>
 
   <script type="module" src="js/app.js"></script>
 </body>

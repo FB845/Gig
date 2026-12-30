@@ -1,6 +1,6 @@
 import { Action, ActionPanel, Form, Icon, Toast, popToRoot, showToast } from "@raycast/api";
 import { useMemo, useState } from "react";
-import { HHMM, PLATFORM_NAME, TYPE_JP, fmtHM, money, money0, normTime } from "./lib/format";
+import { BLOCK_TYPES, HHMM, PLATFORM_NAME, fmtHM, money, money0, normTime } from "./lib/format";
 import { useGig, type Store } from "./lib/gig";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -69,56 +69,56 @@ export function LogShiftForm({ planId }: { planId?: string }) {
   return (
     <Form
       isLoading={loading}
-      navigationTitle={plan ? "Log Planned Block" : "Log Shift"}
+      navigationTitle={plan ? "Log Planned Block" : "Log Income or Shift"}
       actions={
         <ActionPanel>
           <Action.SubmitForm title={income ? "Save Income" : "Save Shift"} icon={Icon.Check} onSubmit={submit} />
         </ActionPanel>
       }
     >
-      {plan ? <Form.Description title="From plan" text={`${plan.date} ${plan.startTime || "anytime"}–${plan.endTime || ""}${plan.estimate ? ` · est ${money0(plan.estimate)}` : ""} — set what you actually made`} /> : null}
-      <Form.Dropdown id="platform" title="Platform 事業者" value={platform} onChange={setPlatform}>
+      {plan ? <Form.Description title="From plan" text={`${plan.date} ${plan.startTime || "anytime"}–${plan.endTime || ""}${plan.estimate ? `, est ${money0(plan.estimate)}` : ""}. Set what you actually made.`} /> : null}
+      <Form.Dropdown id="platform" title="Platform" value={platform} onChange={setPlatform}>
         <Form.Dropdown.Item value="flex" title="Amazon Flex" />
         <Form.Dropdown.Item value="doordash" title="DoorDash" />
         <Form.Dropdown.Item value="other" title="Other gig" />
-        <Form.Dropdown.Item value="income" title="収入 Income (e.g. TraceHaus)" />
+        <Form.Dropdown.Item value="income" title="Income (client, paycheck, anything else)" />
       </Form.Dropdown>
-      <Form.DatePicker id="date" title="Date 日付" type={Form.DatePicker.Type.Date} defaultValue={plan ? dateOf(plan.date) : new Date()} />
-      <Form.TextField id="start" title="Start 発" placeholder="06:00" value={start} onChange={setStart} />
-      <Form.TextField id="end" title="Finish 着" placeholder="09:30" value={end} onChange={setEnd} error={errors.end} info={span ? `= ${fmtHM(span)}` : undefined} />
+      <Form.DatePicker id="date" title="Date" type={Form.DatePicker.Type.Date} defaultValue={plan ? dateOf(plan.date) : new Date()} />
+      <Form.TextField id="start" title="Start" placeholder="06:00" value={start} onChange={setStart} />
+      <Form.TextField id="end" title="Finish" placeholder="09:30" value={end} onChange={setEnd} error={errors.end} info={span ? `= ${fmtHM(span)}` : undefined} />
       {!start && !end && !income ? <Form.TextField id="hours" title="Hours (no times)" placeholder="3.5" error={errors.hours} /> : null}
       {income ? (
         <>
-          <Form.TextField id="source" title="Source 取引先" placeholder="TraceHaus" defaultValue={plan?.source || ""} />
-          <Form.TextField id="amount" title="Amount 金額 $" placeholder="500" defaultValue={plan?.estimate ? String(plan.estimate) : ""} error={errors.amount} />
+          <Form.TextField id="source" title="Source" placeholder="Client or employer" defaultValue={plan?.source || ""} />
+          <Form.TextField id="amount" title="Amount $" placeholder="500" defaultValue={plan?.estimate ? String(plan.estimate) : ""} error={errors.amount} />
         </>
       ) : (
         <>
-          <Form.TextField id="gross" title="Base pay 基本給 $" placeholder="84.00" defaultValue={plan?.platform === "flex" && store ? String(store.flexPay(plan.hours || store.hoursBetween(plan.startTime, plan.endTime)) || "") : ""} error={errors.gross} />
-          <Form.TextField id="tips" title="Tips チップ $" placeholder="0" />
-          <Form.TextField id="miles" title="Miles 走行距離" placeholder="34.5" />
-          <Form.TextField id="jobs" title="Deliveries 配達数" placeholder="12" />
-          <Form.TextField id="mpg" title="MPG 燃費" placeholder="blank = Settings default" info="Fuel cost is added automatically from miles ÷ MPG × your fuel price." />
+          <Form.TextField id="gross" title="Base pay $" placeholder="84.00" defaultValue={plan?.platform === "flex" && store ? String(store.flexPay(plan.hours || store.hoursBetween(plan.startTime, plan.endTime)) || "") : ""} error={errors.gross} />
+          <Form.TextField id="tips" title="Tips $" placeholder="0" />
+          <Form.TextField id="miles" title="Miles" placeholder="34.5" />
+          <Form.TextField id="jobs" title="Deliveries" placeholder="12" />
+          <Form.TextField id="mpg" title="MPG" placeholder="blank = Settings default" info="Fuel cost is added automatically from miles ÷ MPG × your fuel price." />
         </>
       )}
       {platform === "flex" ? (
         <>
-          <Form.Dropdown id="tag" title="Block type 種別" defaultValue={plan?.tag || ""}>
-            <Form.Dropdown.Item value="" title="—" />
-            {Object.entries(TYPE_JP).map(([k, jp]) => (
-              <Form.Dropdown.Item key={k} value={k} title={`${jp} ${k}`} />
+          <Form.Dropdown id="tag" title="Block type" defaultValue={plan?.tag || ""}>
+            <Form.Dropdown.Item value="" title="None" />
+            {BLOCK_TYPES.map((k) => (
+              <Form.Dropdown.Item key={k} value={k} title={k} />
             ))}
           </Form.Dropdown>
           <Form.TextField id="scheduled" title="Block length (h)" placeholder="3.5" defaultValue={plan?.hours ? String(plan.hours) : ""} />
         </>
       ) : null}
-      <Form.TextArea id="notes" title="Notes メモ" defaultValue={plan?.note || ""} />
+      <Form.TextArea id="notes" title="Notes" defaultValue={plan?.note || ""} />
     </Form>
   );
 }
 
 // ---------------------------------------------------------------------------
-// Plan Block — estimate pre-filled from your best-hours history
+// Plan Block — Flex estimates at the standard rate
 // ---------------------------------------------------------------------------
 export function PlanBlockForm(props: { date?: string; start?: string; end?: string; platform?: string }) {
   const { store, mutate, loading } = useGig();
@@ -150,7 +150,7 @@ export function PlanBlockForm(props: { date?: string; start?: string; end?: stri
         date: iso(st, date), platform, startTime: s, endTime: e, estimate,
         tag: platform === "flex" ? v.tag || "" : "", source: platform === "income" ? v.source || "" : "", note: v.note || "",
       }));
-      await showToast({ style: Toast.Style.Success, title: `Planned ${s}–${e}${estimate ? ` · ${money0(estimate)} est` : ""}` });
+      await showToast({ style: Toast.Style.Success, title: `Planned ${s}–${e}${estimate ? `, est ${money0(estimate)}` : ""}` });
       await popToRoot();
     } catch (err) {
       await showToast({ style: Toast.Style.Failure, title: "Couldn’t save", message: err instanceof Error ? err.message : String(err) });
@@ -167,44 +167,44 @@ export function PlanBlockForm(props: { date?: string; start?: string; end?: stri
         </ActionPanel>
       }
     >
-      <Form.Dropdown id="platform" title="Platform 事業者" value={platform} onChange={setPlatform}>
+      <Form.Dropdown id="platform" title="Platform" value={platform} onChange={setPlatform}>
         <Form.Dropdown.Item value="doordash" title="DoorDash" />
         <Form.Dropdown.Item value="flex" title="Amazon Flex" />
         <Form.Dropdown.Item value="other" title="Other gig" />
-        <Form.Dropdown.Item value="income" title="収入 Income" />
+        <Form.Dropdown.Item value="income" title="Income" />
       </Form.Dropdown>
-      <Form.DatePicker id="date" title="Date 日付" type={Form.DatePicker.Type.Date} value={date} onChange={setDate} />
-      <Form.TextField id="start" title="Start 発" value={start} onChange={setStart} placeholder="17:00" />
-      <Form.TextField id="end" title="Finish 着" value={end} onChange={setEnd} placeholder="21:00" error={errors.end} info={hint ? `= ${fmtHM(hint.hours)}` : undefined} />
+      <Form.DatePicker id="date" title="Date" type={Form.DatePicker.Type.Date} value={date} onChange={setDate} />
+      <Form.TextField id="start" title="Start" value={start} onChange={setStart} placeholder="17:00" />
+      <Form.TextField id="end" title="Finish" value={end} onChange={setEnd} placeholder="21:00" error={errors.end} info={hint ? `= ${fmtHM(hint.hours)}` : undefined} />
       {platform === "flex" ? (
-        <Form.Dropdown id="tag" title="Block type 種別" defaultValue="">
-          <Form.Dropdown.Item value="" title="—" />
-          {Object.entries(TYPE_JP).map(([k, jp]) => (
-            <Form.Dropdown.Item key={k} value={k} title={`${jp} ${k}`} />
+        <Form.Dropdown id="tag" title="Block type" defaultValue="">
+          <Form.Dropdown.Item value="" title="None" />
+          {BLOCK_TYPES.map((k) => (
+            <Form.Dropdown.Item key={k} value={k} title={k} />
           ))}
         </Form.Dropdown>
       ) : null}
-      {platform === "income" ? <Form.TextField id="source" title="Source 取引先" placeholder="TraceHaus" /> : null}
+      {platform === "income" ? <Form.TextField id="source" title="Source" placeholder="Client or employer" /> : null}
       <Form.TextField
         id="estimate"
-        title="Estimate 見込 $"
+        title="Estimate $"
         placeholder={hint?.est ? String(hint.est.estimate) : "optional"}
         info={platform === "flex" ? "Leave blank for Flex's standard $26.50/hr." : "Optional."}
       />
       {hint?.est ? (
         <Form.Description
           title="Suggested"
-          text={`${money(hint.est.estimate)} — Flex standard ${money(hint.est.rate)}/hr`}
+          text={`${money(hint.est.estimate)} at the Flex standard ${money(hint.est.rate)}/hr`}
         />
       ) : null}
       {hint?.clash?.length ? <Form.Description title="⚠ Overlaps" text={hint.clash.map((p: Plan) => `${p.startTime}–${p.endTime} ${PLATFORM_NAME[p.platform] || p.source}`).join(", ")} /> : null}
       {hint ? (
         <Form.Description
           title="This week"
-          text={`${money0(hint.wk.projected)} planned+earned of ${money0(hint.wk.goal)}${hint.wk.shortfall ? ` — ${money0(hint.wk.shortfall)} short before this block` : " — goal covered"}`}
+          text={`${money0(hint.wk.projected)} earned and planned of ${money0(hint.wk.goal)}${hint.wk.shortfall ? `, ${money0(hint.wk.shortfall)} short before this block` : ", goal covered"}`}
         />
       ) : null}
-      <Form.TextField id="note" title="Note メモ" placeholder="Surge zone, pick up at 9" />
+      <Form.TextField id="note" title="Note" placeholder="Surge zone, pick up at 9" />
     </Form>
   );
 }

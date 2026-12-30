@@ -1,6 +1,6 @@
 rules_version = '2';
-// Gig Tracker cloud sync: each signed-in user can only read/write their own
-// records under users/{uid}/records/{col}~{id}.
+// Summit cloud sync: each signed-in user can only read/write their own records,
+// under users/{uid}/records/{col}~{id} and users/{uid}/summit/{col}~{id}.
 service cloud.firestore {
   match /databases/{db}/documents {
     match /users/{uid}/{doc=**} {

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-export const NO_KEY = 'No connection key yet. In the Gig Tracker app open Settings → Cloud sync → "Copy Raycast key", then either put it in this server’s env as GIG_TRACKER_KEY (Claude Desktop config) or save it to ~/.config/gig-tracker/key. Details: mcp/README.md.';
+export const NO_KEY = 'No connection key yet. In the Summit app open Settings → Cloud sync → "Copy Raycast key", then either put it in this server’s env as GIG_TRACKER_KEY (Claude Desktop config) or save it to ~/.config/gig-tracker/key. Details: mcp/README.md.';
 
 export function loadKey() {
   const env = (process.env.GIG_TRACKER_KEY || '').trim();
