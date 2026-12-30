@@ -1,8 +1,8 @@
 {
   "$schema": "https://www.raycast.com/schemas/extension.json",
   "name": "gig-tracker",
-  "title": "Gig Tracker",
-  "description": "Campaign 350 in your menu bar — today's earnings vs $350, this week's goal and what's next — plus quick Log Shift, Plan Block and Week Plan, synced with the Gig Tracker app.",
+  "title": "Summit",
+  "description": "This week's income against your goal in the menu bar, with the month, savings goals and milestones. Log income, plan blocks and see the week, synced with the Summit app.",
   "icon": "icon.png",
   "author": "fb845",
   "categories": [
@@ -13,37 +13,37 @@
   "commands": [
     {
       "name": "menu-bar",
-      "title": "Campaign 350",
-      "subtitle": "Gig Tracker",
-      "description": "Today's $ vs $350, this week's goal and your next block, always in the menu bar.",
+      "title": "Weekly Goal",
+      "subtitle": "Summit",
+      "description": "This week's income against your goal, always in the menu bar.",
       "mode": "menu-bar",
       "interval": "10m"
     },
     {
       "name": "today",
-      "title": "Today & This Week",
-      "subtitle": "Gig Tracker",
-      "description": "Today's earnings and plans, this week's goal and Campaign 350 pace.",
+      "title": "Where I Stand",
+      "subtitle": "Summit",
+      "description": "Today, this week, this month, savings goals and the next milestones.",
       "mode": "view"
     },
     {
       "name": "log-shift",
-      "title": "Log Shift",
-      "subtitle": "Gig Tracker",
-      "description": "Log a Flex/DoorDash shift or other income.",
+      "title": "Log Income or Shift",
+      "subtitle": "Summit",
+      "description": "Log a gig shift, client payment, paycheck or any other income.",
       "mode": "view"
     },
     {
       "name": "plan-block",
       "title": "Plan Block",
-      "subtitle": "Gig Tracker",
-      "description": "Plan a block with an estimate from your best-hours history.",
+      "subtitle": "Summit",
+      "description": "Plan a work block or expected income.",
       "mode": "view"
     },
     {
       "name": "week",
       "title": "Week Plan",
-      "subtitle": "Gig Tracker",
+      "subtitle": "Summit",
       "description": "This week's blocks by day and the best open slots to fill the gap.",
       "mode": "view"
     }
@@ -52,14 +52,14 @@
     {
       "name": "connectionKey",
       "title": "Connection Key",
-      "description": "In the Gig Tracker app: Settings → Cloud sync → Copy Raycast key.",
+      "description": "In the Summit app: Settings → Cloud sync → Copy Raycast key.",
       "type": "password",
       "required": true
     },
     {
       "name": "appUrl",
       "title": "App URL",
-      "description": "Where your Gig Tracker app lives.",
+      "description": "Where your Summit app lives.",
       "type": "textfield",
       "required": false,
       "default": "https://fb845.github.io/Gig/"

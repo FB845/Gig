@@ -150,7 +150,12 @@ async function firstLink(uid) {
   const local = localRecords();
   const changes = [];
   for (const [coll, tsKey] of [[records, 'lastTs'], [summit, 'summitTs']]) {
-    const snap = await fsM.getDocs(coll);
+    let snap;
+    try { snap = await fsM.getDocs(coll); } catch (e) {
+      // Income must sync even where the rules don't cover the newer collection.
+      if (coll !== summit || !String(e && e.code).includes('permission-denied')) throw e;
+      continue;
+    }
     snap.forEach((d) => {
       const r = d.data();
       const ts = r.ts ? r.ts.toMillis() : 0;

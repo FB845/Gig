@@ -1,8 +1,8 @@
 import { Action, ActionPanel, Color, Icon, List, Toast, showToast } from "@raycast/api";
 import { LogShiftForm, PlanBlockForm } from "./forms";
-import { DOW, PLATFORM_COLOR, PLATFORM_NAME, TYPE_JP, dowOf, money, money0 } from "./lib/format";
+import { DOW, PLATFORM_COLOR, PLATFORM_NAME, dowOf, md, money, money0 } from "./lib/format";
 import { appUrl, useGig } from "./lib/gig";
-import { summarize } from "./lib/summary";
+import { away, summarize } from "./lib/summary";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export default function Command() {
@@ -10,17 +10,17 @@ export default function Command() {
 
   const common = (
     <>
-      <Action.Push title="Log Shift" icon={Icon.Plus} target={<LogShiftForm />} shortcut={{ modifiers: ["cmd"], key: "n" }} />
+      <Action.Push title="Log Income or Shift" icon={Icon.Plus} target={<LogShiftForm />} shortcut={{ modifiers: ["cmd"], key: "n" }} />
       <Action.Push title="Plan Block" icon={Icon.Calendar} target={<PlanBlockForm />} shortcut={{ modifiers: ["cmd"], key: "p" }} />
       <Action title="Refresh" icon={Icon.ArrowClockwise} onAction={refresh} shortcut={{ modifiers: ["cmd"], key: "r" }} />
-      <Action.OpenInBrowser title="Open Gig Tracker" url={appUrl()} shortcut={{ modifiers: ["cmd"], key: "o" }} />
+      <Action.OpenInBrowser title="Open Summit" url={appUrl()} shortcut={{ modifiers: ["cmd"], key: "o" }} />
     </>
   );
 
   if (error || !store) {
     return (
       <List isLoading={loading}>
-        <List.EmptyView icon={Icon.Warning} title="Can’t reach your Gig Tracker data" description={error || "Add your connection key in the extension preferences."} />
+        <List.EmptyView icon={Icon.Warning} title="Can’t reach your Summit data" description={error || "Add your connection key in the extension preferences."} />
       </List>
     );
   }
@@ -30,11 +30,19 @@ export default function Command() {
     <List.Item key={title} title={title} icon={{ source: icon, tintColor: color }} accessories={[{ text: value }]} actions={<ActionPanel>{common}</ActionPanel>} />
   );
 
+  const period = (title: string, g: any, line: string) => (
+    <List.Section title={title} subtitle={line}>
+      {row(`${title}: earned`, `${money0(g.earned)} of ${money0(g.goal)}`, Icon.Coins, g.met ? Color.Green : undefined)}
+      {row(`${title}: still planned`, money0(g.planned), Icon.Calendar, Color.Blue)}
+      {g.met ? row(`${title}: days off left`, String(g.daysOff), Icon.CheckCircle, Color.Green) : row(`${title}: still to plan`, money0(g.shortfall), Icon.ExclamationMark, g.shortfall ? Color.Orange : Color.Green)}
+    </List.Section>
+  );
+
   return (
-    <List isLoading={loading} navigationTitle="Today & This Week">
-      <List.Section title="本日 Today" subtitle={s.hit ? "Hit ✓" : `${money0(s.toGo)} to go`}>
-        {row("Earned", `${money(s.earned)} of ${money0(s.daily)}`, Icon.Coins, s.hit ? Color.Green : undefined)}
-        {s.plannedToday > 0 ? row("Still planned today", `+${money0(s.plannedToday)} → ${money0(s.earned + s.plannedToday)}`, Icon.Calendar, Color.Blue) : null}
+    <List isLoading={loading} navigationTitle="Where I Stand">
+      <List.Section title="Today">
+        {row("Earned", money(s.earned), Icon.Coins)}
+        {s.plannedToday > 0 ? row("Still planned today", `${money0(s.plannedToday)} (makes ${money0(s.earned + s.plannedToday)})`, Icon.Calendar, Color.Blue) : null}
         {s.todaysPlans.map((p: any) => {
           const logged = store.planLogged(p);
           return (
@@ -42,7 +50,7 @@ export default function Command() {
               key={p.id}
               icon={{ source: logged ? Icon.CheckCircle : Icon.Circle, tintColor: PLATFORM_COLOR[p.platform] }}
               title={p.startTime ? `${p.startTime}–${p.endTime}` : "Anytime"}
-              subtitle={`${p.platform === "income" ? p.source || "Income" : PLATFORM_NAME[p.platform]}${p.tag ? ` · ${TYPE_JP[p.tag]}` : ""}`}
+              subtitle={`${p.platform === "income" ? p.source || "Income" : PLATFORM_NAME[p.platform]}${p.tag ? `, ${p.tag}` : ""}`}
               accessories={[{ tag: logged ? { value: "Logged", color: Color.Green } : { value: "Planned", color: Color.Blue } }, { text: `${money0(p.estimate)} est` }]}
               actions={
                 <ActionPanel>
@@ -63,21 +71,40 @@ export default function Command() {
           );
         })}
       </List.Section>
-      <List.Section title="今週 This week" subtitle={s.weekLine}>
-        {row("Goal", money0(s.wk.goal), Icon.Flag)}
-        {row("Earned", money0(s.wk.earned), Icon.Coins)}
-        {row("Planned (still to come)", money0(s.wk.planned), Icon.Calendar, Color.Blue)}
-        {s.wk.met ? row("Days off earned", String(s.wk.daysOff), Icon.CheckCircle, Color.Green) : row("Still to plan", money0(s.wk.shortfall), Icon.ExclamationMark, s.wk.shortfall ? Color.Orange : Color.Green)}
-      </List.Section>
-      {s.camp.started ? (
-        <List.Section title="キャンペーン Campaign 350" subtitle={`${s.camp.daysRemaining} days left`}>
-          {row("Earned to date", `${money0(s.camp.earnedToDate)} of ${money0(s.camp.totalGoal)}`, Icon.Coins)}
-          {row(s.camp.ahead >= 0 ? "Ahead of pace" : "Behind pace", `${s.camp.ahead >= 0 ? "+" : ""}${money0(s.camp.ahead)}`, s.camp.ahead >= 0 ? Icon.ArrowUp : Icon.ArrowDown, s.camp.ahead >= 0 ? Color.Green : Color.Red)}
-          {row("Needed per day", money0(s.camp.requiredPace), Icon.Gauge, s.camp.behindPace ? Color.Red : undefined)}
-          {row("Streak", `${s.camp.streak} day${s.camp.streak === 1 ? "" : "s"} at $350+`, Icon.Bolt)}
+      {period("This week", s.wk, s.weekLine)}
+      {period("This month", s.mo, s.monthLine)}
+      {s.savings.length ? (
+        <List.Section title="Savings">
+          {s.savings.map((g: any) => row(g.name, `${money0(g.saved)} of ${money0(g.target)}${g.perMonth ? `, ${money0(g.perMonth)} a month to make ${md(g.by)}` : ""}`, Icon.Flag, g.left ? undefined : Color.Green))}
         </List.Section>
       ) : null}
-      <List.Section title="次 Coming up">
+      {s.milestones.length ? (
+        <List.Section title="Milestones">
+          {s.milestones.slice(0, 6).map((m: any) => (
+            <List.Item
+              key={m.id}
+              icon={Icon.Circle}
+              title={m.title}
+              subtitle={m.group}
+              accessories={[{ text: away(m.date, s.today) }, { tag: md(m.date) }]}
+              actions={
+                <ActionPanel>
+                  <Action
+                    title="Mark Done"
+                    icon={Icon.Check}
+                    onAction={async () => {
+                      await mutate((st: any) => st.setMilestoneDone(m.id, true));
+                      await showToast({ style: Toast.Style.Success, title: `Done: ${m.title}` });
+                    }}
+                  />
+                  {common}
+                </ActionPanel>
+              }
+            />
+          ))}
+        </List.Section>
+      ) : null}
+      <List.Section title="Coming up">
         {s.upcoming
           .filter((p: any) => p.date !== s.today)
           .map((p: any) => (

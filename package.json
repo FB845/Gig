@@ -1,16 +1,13 @@
 {
   "name": "gig-tracker",
-  "version": "1.0.0",
-  "description": "On-device PWA to track earnings, expenses, and trends for Amazon Flex + DoorDash gigs.",
+  "version": "2.0.0",
+  "description": "Summit: an on-device PWA that tracks all your income, with weekly and monthly goals, savings goals, milestones and full gig tools.",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 8080",
-    "test": "node scripts/smoke.mjs && node scripts/drive-test.mjs",
+    "test": "node scripts/smoke.mjs",
     "shots": "node scripts/shot.mjs",
-    "shots:desktop": "node scripts/desktop-shot.mjs",
-    "shots:mobile": "node scripts/mobile-shot.mjs",
-    "shots:campaign": "node scripts/campaign-shot.mjs",
     "icons": "node scripts/make-icons.mjs"
   }
 }

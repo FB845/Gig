@@ -1,7 +1,7 @@
 import { Action, ActionPanel, Color, Icon, List, Toast, showToast } from "@raycast/api";
 import { useState } from "react";
 import { LogShiftForm, PlanBlockForm } from "./forms";
-import { DOW, PLATFORM_COLOR, PLATFORM_NAME, TYPE_JP, dayLabel, dowOf, money, money0 } from "./lib/format";
+import { DOW, PLATFORM_COLOR, PLATFORM_NAME, dayLabel, dowOf, money, money0 } from "./lib/format";
 import { appUrl, useGig, type Store } from "./lib/gig";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -18,7 +18,7 @@ export default function Command() {
   if (error || !store) {
     return (
       <List isLoading={loading}>
-        <List.EmptyView icon={Icon.Warning} title="Can’t reach your Gig Tracker data" description={error || "Add your connection key in the extension preferences."} />
+        <List.EmptyView icon={Icon.Warning} title="Can’t reach your Summit data" description={error || "Add your connection key in the extension preferences."} />
       </List>
     );
   }
@@ -33,7 +33,7 @@ export default function Command() {
   const common = (
     <>
       <Action.Push title="Plan Block" icon={Icon.Calendar} target={<PlanBlockForm />} shortcut={{ modifiers: ["cmd"], key: "p" }} />
-      <Action.Push title="Log Shift" icon={Icon.Plus} target={<LogShiftForm />} shortcut={{ modifiers: ["cmd"], key: "n" }} />
+      <Action.Push title="Log Income or Shift" icon={Icon.Plus} target={<LogShiftForm />} shortcut={{ modifiers: ["cmd"], key: "n" }} />
       <Action.OpenInBrowser title="Open Planning Desk" url={appUrl("desk")} shortcut={{ modifiers: ["cmd"], key: "o" }} />
       <Action title="Refresh" icon={Icon.ArrowClockwise} onAction={refresh} shortcut={{ modifiers: ["cmd"], key: "r" }} />
     </>
@@ -49,7 +49,7 @@ export default function Command() {
     <List
       isLoading={loading}
       navigationTitle="Week Plan"
-      searchBarPlaceholder={`${wk.dates[0].slice(5)} – ${wk.end.slice(5)} · ${money0(wk.projected)} of ${money0(wk.goal)} · ${status}`}
+      searchBarPlaceholder={`${wk.dates[0].slice(5)} to ${wk.end.slice(5)}: ${money0(wk.projected)} of ${money0(wk.goal)}, ${status}`}
       searchBarAccessory={
         <List.Dropdown tooltip="Week" value={offset} onChange={setOffset}>
           <List.Dropdown.Item value="-1" title="Last week" />
@@ -59,10 +59,10 @@ export default function Command() {
         </List.Dropdown>
       }
     >
-      <List.Section title="週間目標 Weekly goal" subtitle={status}>
+      <List.Section title="Weekly goal" subtitle={status}>
         <List.Item
           title={`${money0(wk.projected)} of ${money0(wk.goal)}`}
-          subtitle={`${money0(wk.earned)} earned · ${money0(wk.planned)} planned · ${wk.hours.toFixed(1)} h`}
+          subtitle={`${money0(wk.earned)} earned, ${money0(wk.planned)} planned, ${wk.hours.toFixed(1)} h`}
           icon={{ source: wk.shortfall ? Icon.ExclamationMark : Icon.CheckCircle, tintColor: wk.shortfall ? Color.Orange : Color.Green }}
           accessories={wk.daysOff.length ? [{ tag: { value: `${wk.daysOff.map((d: string) => DOW[dowOf(d)]).join(" & ")} off`, color: Color.Green } }] : []}
           actions={<ActionPanel>{common}</ActionPanel>}
@@ -70,13 +70,13 @@ export default function Command() {
       </List.Section>
 
       {suggs.length ? (
-        <List.Section title="隙間埋め Fill the gap" subtitle="best open slots from your last 90 days">
+        <List.Section title="Fill the gap" subtitle="best open slots from your last 90 days">
           {suggs.map((sg: any, i: number) => (
             <List.Item
               key={`s${i}`}
               icon={{ source: Icon.PlusCircle, tintColor: Color.Blue }}
               title={`${DOW[dowOf(sg.date)]} ${sg.startTime}–${sg.endTime}`}
-              subtitle={`${PLATFORM_NAME[sg.platform]} · ${money(sg.rate)}/hr · ${sg.shifts} past shifts`}
+              subtitle={`${PLATFORM_NAME[sg.platform]}, ${money(sg.rate)}/hr over ${sg.shifts} past shifts`}
               accessories={[...(sg.freeDay ? [{ tag: { value: "free day", color: Color.Yellow } }] : []), { text: `+${money0(sg.estimate)}` }]}
               actions={
                 <ActionPanel>
@@ -102,8 +102,8 @@ export default function Command() {
         return (
           <List.Section
             key={day.date}
-            title={`${dayLabel(day.date)}${day.date === today ? " · 今日 Today" : ""}`}
-            subtitle={day.total ? `${money0(day.total)}${day.total >= store.CAMPAIGN.daily ? " ✓" : ""}${wk.daysOff.includes(day.date) ? " · 休 day off" : ""}` : wk.daysOff.includes(day.date) ? "休 day off" : "—"}
+            title={`${dayLabel(day.date)}${day.date === today ? ", today" : ""}`}
+            subtitle={day.total ? `${money0(day.total)}${wk.daysOff.includes(day.date) ? ", day off" : ""}` : wk.daysOff.includes(day.date) ? "day off" : "nothing yet"}
           >
             {items.map((it: any) => {
               const plan = it.kind === "plan";
@@ -112,7 +112,7 @@ export default function Command() {
                   key={`${it.kind}-${it.rec.id}`}
                   icon={{ source: plan ? Icon.Circle : Icon.CheckCircle, tintColor: PLATFORM_COLOR[it.platform] }}
                   title={it.start ? `${it.start}–${it.end}` : plan ? "Anytime" : `${(it.hours || 0).toFixed(1)} h`}
-                  subtitle={`${it.name}${it.tag ? ` · ${TYPE_JP[it.tag]}` : ""}`}
+                  subtitle={`${it.name}${it.tag ? `, ${it.tag}` : ""}`}
                   accessories={[{ tag: plan ? { value: day.date < today ? "Missed" : "Planned", color: day.date < today ? Color.Red : Color.Blue } : { value: "Logged", color: Color.Green } }, { text: plan ? `${money0(it.amount)} est` : money(it.amount) }]}
                   actions={
                     <ActionPanel>

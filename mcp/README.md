@@ -1,9 +1,9 @@
-# Gig Tracker · Claude connection (MCP)
+# Summit for Claude (MCP)
 
 A small **read-only** server that lets Claude Desktop (and Cowork inside it),
-Claude Code, or any MCP client look at your **live** Gig Tracker data — "where am
-I on this week's goal?", "write my weekly summary", "when do I earn best on
-DoorDash?" — without you exporting or pasting anything.
+Claude Code, or any MCP client look at your **live** income data ("where am I on
+this week's goal?", "write my weekly summary", "how are my savings goals doing?")
+without you exporting or pasting anything.
 
 It reads your cloud-synced data the same way the Raycast extension does, keeps a
 private copy on your computer, and computes everything with the app's own code,
@@ -13,13 +13,13 @@ so the numbers match what you see in the app. **It can't change anything.**
 
 | Tool | What it answers |
 |---|---|
-| `gig_status` | Where am I now: today vs the $350 goal, week / month / campaign progress, today's and upcoming plans, blocks waiting to be logged |
+| `gig_status` | Where am I now: week and month against their goals, today's income, savings goals, next milestones, upcoming plans, blocks waiting to be logged |
+| `gig_summit` | Every savings goal and milestone in full |
 | `gig_week` | A week day by day: earned, planned, what's on each day, shortfall, best open slots |
 | `gig_weekly_digest` | The same digest the app's Weekly summary sends to Claude (for "write my weekly summary") |
 | `gig_stats` | Totals for a period: income, expenses, net, $/hr, $/mile, tax set-aside; by platform, weekday and Flex block type |
-| `gig_best_hours` | When you earn best, by weekday × hour |
 | `gig_records` | The raw shifts / plans / other income / expenses / trips, with filters |
-| `gig_settings` | Rates, goal and the Flex standard rate |
+| `gig_settings` | Rates, goals and the Flex standard rate |
 
 Notes you typed on shifts, plans and expenses are left out unless Claude asks
 for them (`include_notes`).
@@ -100,7 +100,7 @@ Ask in plain language, in a chat or a Cowork task:
 
 - "Where am I on this week's goal, and what should I plan to cover the gap?"
 - "Write my weekly summary for last week."
-- "Which weekday and hours pay best on DoorDash? Does Flex Express beat Local?"
+- "What does each month need to bring for my savings goals? Does Flex Express beat Local?"
 - "Pull my Flex shifts from September and tell me if my block-time use is slipping."
 
 ## Good to know
@@ -129,3 +129,9 @@ npm run doctor    # check your own setup
 `lib/` is copied from the app (`js/store.js`, `js/plugins/weekly-summary.js`) and
 Raycast (`raycast/src/lib/cloud.js`, `shim.js`) by `scripts/sync-core.mjs` on
 `npm install` and before the tests, so there is one copy of the maths.
+
+## Syncing milestones with another dashboard
+
+`bridge.mjs` is separate from the server and is the only thing here that writes.
+It keeps the check-offs of milestones that have a link in step with another
+checklist: see the notes at the top of the file.

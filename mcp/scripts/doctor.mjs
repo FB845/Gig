@@ -10,7 +10,7 @@ let problems = 0;
 const ok = (m) => console.log('  ✓ ' + m);
 const bad = (m, fix) => { console.log('  ✗ ' + m + (fix ? `\n      → ${fix}` : '')); problems++; };
 
-console.log('\nGig Tracker · Claude connection doctor\n');
+console.log('\nSummit: Claude connection check-up\n');
 
 const major = Number(process.versions.node.split('.')[0]);
 if (major >= 20) ok(`Node ${process.versions.node}`);

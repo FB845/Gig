@@ -12,7 +12,7 @@ const bad = (m, fix) => { console.log('  ✗ ' + m + (fix ? `\n      → ${fix}`
 const run = (cmd, args) => { try { return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
 let problems = 0;
 
-console.log('\nGig Tracker · Raycast doctor\n');
+console.log('\nSummit for Raycast: check-up\n');
 
 // 1. macOS
 if (process.platform === 'darwin') ok(`macOS ${run('sw_vers', ['-productVersion'])}`);
@@ -61,5 +61,5 @@ else bad('package.json is missing name/commands');
 
 console.log(problems
   ? `\n${problems} thing${problems === 1 ? '' : 's'} to fix. Also works without the CLI: open Raycast → run "Import Extension" → choose this raycast folder.\n`
-  : '\nAll good. Run `npm run dev` with Raycast open; the commands appear in Raycast as "Campaign 350", "Log Shift", … (search "Gig").\nNo luck? Raycast → "Import Extension" → choose this raycast folder.\n');
+  : '\nAll good. Run `npm run dev` with Raycast open; the commands appear in Raycast as "Weekly Goal", "Log Income or Shift", … (search "Summit").\nNo luck? Raycast → "Import Extension" → choose this raycast folder.\n');
 process.exit(problems ? 1 : 0);

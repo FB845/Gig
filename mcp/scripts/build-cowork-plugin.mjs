@@ -31,10 +31,10 @@ fs.rmSync(zip, { force: true });
 
 write('.claude-plugin/plugin.json', JSON.stringify({
   name: 'gig-tracker',
-  displayName: 'Gig Tracker',
+  displayName: 'Summit',
   version: pkg.version,
-  description: 'Live, read-only access to your Gig Tracker data — earnings vs your goal, this week\'s plan, best hours, weekly summaries — from Claude. Runs a small local server on your computer.',
-  author: { name: 'Gig Tracker (personal)' },
+  description: 'Live, read-only access to your Summit income data from Claude: weekly and monthly goals, savings goals, milestones, this week\'s plan and weekly summaries. Runs a small local server on your computer.',
+  author: { name: 'Summit (personal)' },
 }, null, 2) + '\n');
 
 write('.mcp.json', JSON.stringify({
@@ -43,40 +43,40 @@ write('.mcp.json', JSON.stringify({
 
 write('skills/gig-tracker/SKILL.md', `---
 name: gig-tracker
-description: Look up the driver's live Gig Tracker data — earnings today and this week, progress against the $350/day goal, planned blocks, best hours to work, weekly summaries, shifts, expenses and tax set-aside. Use whenever the user asks about their gig earnings, goal, plans, schedule, hours, or "where am I".
+description: Look up the user's live income data in their Summit app: this week and month against their goals, savings goals, milestones, planned blocks, weekly summaries, gig shifts, other income, expenses and tax set-aside. Use whenever the user asks about their income, gig earnings, goals, savings, plans, schedule, or "where am I".
 ---
 
-The user is a US delivery driver (Amazon Flex, DoorDash, other apps) tracking income in their own Gig Tracker app. The \`gig-tracker\` tools read their live data. Use them instead of asking the user to paste numbers, and **do not open the web app in a browser to find their data** — the browser has no data in it.
+The user tracks all their income in their own Summit app (formerly Gig Tracker): gig driving (Amazon Flex, DoorDash, other apps) and everything else. The \`gig-tracker\` tools read their live data. Use them instead of asking the user to paste numbers, and **do not open the web app in a browser to find their data** — the browser has no data in it.
 
-- "Where am I / how's today / this week?" → \`gig_status\` first.
+- "Where am I / how's this week / this month?" → \`gig_status\` first.
 - A week's schedule, gaps, what to plan → \`gig_week\` (it includes the best open slots).
 - Write a weekly summary → \`gig_weekly_digest\`, then write it: what happened, what to watch, what to do next week. Use only numbers from the digest.
 - Totals, $/hr, tax set-aside, by platform / weekday / Flex block type → \`gig_stats\`.
-- When do they earn best → \`gig_best_hours\` (say so if the history is thin).
+- Savings goals and milestones → \`gig_summit\`.
 - Specific rows → \`gig_records\` (notes are left out unless asked for).
 
-Money is US dollars, times are 24-hour HH:MM, dates are YYYY-MM-DD. The weekly goal is the user's own, with earned days off once it is met early. Flex blocks are estimated at the standard $26.50/hr; other platforms have no automatic estimate. The tools are read-only: to log or plan something, tell the user to use the app or Raycast.
+Money is US dollars, times are 24-hour HH:MM, dates are YYYY-MM-DD. Goals are weekly and monthly. There is no daily goal, because income is uneven, so don't judge a single day. Meeting a goal early earns days off. Flex blocks are estimated at the standard $26.50/hr; other platforms have no automatic estimate. The tools are read-only: to log or plan something, tell the user to use the app or Raycast.
 
-If the tools aren't available, the local server isn't running — tell the user to check the Gig Tracker connection (mcp/README.md) rather than guessing numbers.
+If the tools aren't available, the local server isn't running — tell the user to check the connection (mcp/README.md) rather than guessing numbers.
 `);
 
 write('commands/status.md', `---
-description: Where am I today and this week against my goal
+description: Where am I this week and this month against my goals
 ---
 
-Call \`gig_status\`, then tell me in a few lines: today's earnings and what's left to the daily goal, how the week stands (earned, planned, shortfall, any days off earned), and my next planned blocks. Plain and specific.
+Call \`gig_status\`, then tell me in a few lines: how the week stands (earned, planned, shortfall, any days off earned), how the month stands, how my savings goals are doing, the next milestone, and my next planned blocks. Plain and specific.
 `);
 
 write('commands/weekly.md', `---
 description: Write my weekly summary (last week, or this week so far)
 ---
 
-Call \`gig_weekly_digest\` (use \`week: "last"\` if today is Monday or Tuesday, otherwise \`"this"\`; use any week I name). Then write a short summary: a one-line headline, what happened (best day, platform and block type, $/hr), what to watch, and 2–3 concrete things to do next week using the digest's plans and suggested slots. Only use numbers from the digest.
+Call \`gig_weekly_digest\` (use \`week: "last"\` if today is Monday or Tuesday, otherwise \`"this"\`; use any week I name). Then write a short summary: a one-line headline, what happened (best day, best source, platform and block type, $/hr), what to watch, and 2–3 concrete things to do next week using the digest's plans and suggested slots. Only use numbers from the digest.
 `);
 
-write('README.md', `# Gig Tracker (Claude plugin)
+write('README.md', `# Summit (Claude plugin)
 
-Lets Claude look at your live Gig Tracker data — earnings vs your goal, the week's plan, best hours, weekly summaries — through a small read-only server that runs on your computer.
+Lets Claude look at your live Summit data (weekly and monthly goals, savings, milestones, the week's plan, weekly summaries) through a small read-only server that runs on your computer.
 
 ## Use it
 
@@ -84,7 +84,7 @@ Ask in Cowork or Claude Code, for example "where am I on this week's goal?", or 
 
 ## Data
 
-The server runs locally and reads your cloud-synced Gig Tracker data with the connection key stored in \`~/.config/gig-tracker/key\`. The key is not part of this plugin. Anything Claude reads through the tools becomes part of that conversation. Nothing is written back.
+The server runs locally and reads your cloud-synced data with the connection key stored in \`~/.config/gig-tracker/key\`. The key is not part of this plugin. Anything Claude reads through the tools becomes part of that conversation. Nothing is written back.
 `);
 
 fs.mkdirSync(dist, { recursive: true });

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Gig Tracker MCP server — read-only, live access to your tracker for Claude
+// Summit MCP server — read-only, live access to your tracker for Claude
 // Desktop / Cowork / Claude Code. It reads your cloud-synced data the same way
 // the Raycast extension does (your connection key → Firestore REST), keeps a
 // private cache on this computer, and answers with the app's own maths.
@@ -17,7 +17,7 @@ try {
   const { buildDigest } = await import('./lib/weekly-summary.js');
   lib = { createCloud, store, buildDigest };
 } catch (e) {
-  console.error('Gig Tracker MCP: the app’s data model isn’t copied in yet — run `npm install` in the mcp folder.\n', e.message);
+  console.error('Summit MCP: the app’s data model isn’t copied in yet — run `npm install` in the mcp folder.\n', e.message);
   process.exit(1);
 }
 const { createCloud, store, buildDigest } = lib;
@@ -71,13 +71,13 @@ function tool(name, config, fn) {
 }
 
 const server = new McpServer(
-  { name: 'gig-tracker', version: '1.0.0' },
+  { name: 'gig-tracker', version: '2.0.0' },
   {
     instructions: [
-      'Read-only access to the user\'s live Gig Tracker data: their delivery/rideshare shifts (Amazon Flex, DoorDash, other), other income, expenses, planned blocks and goals.',
+      'Read-only access to the user\'s live Summit data, their own income tracker (formerly Gig Tracker): gig shifts (Amazon Flex, DoorDash, other), all other income, expenses, planned blocks, weekly and monthly income goals, savings goals and milestones.',
       'Money is US dollars; times are 24-hour HH:MM in the user\'s local time; dates are YYYY-MM-DD. Weeks start on the user\'s configured week-start day.',
-      'Start with gig_status for "where am I now". Use gig_weekly_digest to write a weekly summary, gig_week for a week\'s schedule and gaps, gig_stats for totals over a period, gig_best_hours for when they earn best, gig_records for the underlying rows.',
-      'The goal is the user\'s own: a daily target (CAMPAIGN daily) with earned days off once a week\'s goal is met early. Flex blocks are estimated at the standard $26.50/hr; other platforms have no automatic estimate.',
+      'Start with gig_status for "where am I now". Use gig_weekly_digest to write a weekly summary, gig_week for a week\'s schedule and gaps, gig_stats for totals over a period, gig_summit for savings goals and milestones, gig_records for the underlying rows.',
+      'Goals are weekly and monthly only. There is no daily target, because their income is uneven, so never judge a single day against one. Meeting a goal early earns days off, and income on those days lowers the next goal. Flex blocks are estimated at the standard $26.50/hr; other platforms have no automatic estimate.',
       'Nothing here can change their data. To log or plan something, tell them to use the app or Raycast.',
     ].join('\n'),
   },
@@ -103,38 +103,45 @@ const expenseOut = (e, inc = false) => ({ id: e.id, date: e.date, day: dayOf(e.d
 const tripOut = (t, inc = false) => { const { notes: n, note, ...rest } = t; return { ...rest, ...(inc ? { notes: n ?? note ?? '' } : {}) }; };
 
 // ---- tools ----
+const savingOut = (g) => ({ name: g.name, target: r2(g.target), saved: r2(g.saved), left: r2(g.left), percent: Math.round(g.pct), by: g.by || null, needed_per_month: g.perMonth ? r2(g.perMonth) : null });
+const daysUntil = (iso) => Math.round((new Date(iso + 'T00:00:00') - new Date(store.todayISO() + 'T00:00:00')) / 86400000);
+const milestoneOut = (m) => ({ date: m.date || null, title: m.title, group: m.group || null, done: m.done, ...(m.done ? { done_on: m.doneOn || null } : m.date ? { days_away: daysUntil(m.date) } : {}) });
+
 tool('gig_status', {
   title: 'Where am I now?',
-  description: 'The current state: today\'s earnings vs the daily goal, this week and month goal progress (earned, planned, shortfall, days off earned), the campaign pace, today\'s and upcoming planned blocks, and blocks waiting to be logged.',
+  description: 'The current state: this week and this month against their goals (earned, planned, shortfall, days off earned), today\'s income, savings goals, the next milestones, today\'s and upcoming planned blocks, and blocks waiting to be logged.',
   inputSchema: {},
 }, () => {
   const today = store.todayISO();
   const now = new Date();
   const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-  const daily = store.CAMPAIGN.daily;
-  const earned = store.dailyIncome(today);
   const goal = (g) => ({
-    start: g.start, end: g.end, goal: r2(g.goal), earned: r2(g.earned), planned: r2(g.planned), projected: r2(g.projected),
+    start: g.start, end: g.end, goal: r2(g.goal), base_goal: r2(g.baseGoal), rolled_in: r2(g.carryIn), earned: r2(g.earned), planned: r2(g.planned), projected: r2(g.projected),
     goal_met: g.met, goal_met_on: g.metOn, remaining: r2(g.remaining), shortfall_after_plans: r2(g.shortfall),
-    days_left_after_today: g.daysLeft, per_day_needed: r2(g.perDayNeeded), days_off_earned: g.daysOff, banked_rolls_into_next: r2(g.banked),
+    days_left_after_today: g.daysLeft, days_off_earned: g.daysOff, banked_rolls_into_next: r2(g.banked),
     will_meet_with_plans: g.projMet, will_meet_on: g.projMetOn,
   });
-  const camp = store.campaignStats();
   const open = store.getPlans().filter((p) => store.planOpen(p) && p.date >= today);
   return {
-    today: { date: today, day: dayOf(today), now: hhmm, earned: r2(earned), daily_goal: daily, to_go: r2(Math.max(0, daily - earned)), goal_hit: earned >= daily, planned_still_to_come: r2(store.trajectory(today, today)[0].planned) },
+    today: { date: today, day: dayOf(today), now: hhmm, earned: r2(store.dailyIncome(today)), planned_still_to_come: r2(store.trajectory(today, today)[0].planned) },
     week: goal(store.weeklyGoalStats()),
     month: goal(store.monthlyGoalStats()),
-    campaign: {
-      start: camp.start, end: camp.end, daily_goal: camp.daily, days_elapsed: camp.daysElapsed, days_remaining: camp.daysRemaining,
-      earned_to_date: r2(camp.earnedToDate), goal_to_date: r2(camp.goalToDate), ahead_of_pace: r2(camp.ahead),
-      remaining_goal: r2(camp.remainingGoal), required_per_day: r2(camp.requiredPace), streak_days: camp.streak,
-    },
+    savings: store.getSavings().map(savingOut),
+    next_milestones: store.getMilestones().filter((m) => !m.done && m.date).slice(0, 5).map(milestoneOut),
     todays_plans: open.filter((p) => p.date === today).map((p) => planOut(p)),
     upcoming_plans: open.filter((p) => p.date > today).slice(0, 8).map((p) => planOut(p)),
     waiting_to_be_logged: store.plansToLog().map((p) => planOut(p)),
   };
 });
+
+tool('gig_summit', {
+  title: 'Savings goals and milestones',
+  description: 'Every savings goal with what has been set aside, what is left and what each month needs to bring, and every milestone in date order (open ones only unless include_done is true).',
+  inputSchema: { include_done: z.boolean().optional().describe('Also list finished milestones') },
+}, ({ include_done }) => ({
+  savings: store.getSavings().map((g) => ({ ...savingOut(g), deposits: store.getDeposits(g.id).slice(0, 12).map((d) => ({ date: d.date, amount: r2(d.amount) })) })),
+  milestones: store.getMilestones().filter((m) => include_done || !m.done).map(milestoneOut),
+}));
 
 tool('gig_week', {
   title: 'A week\'s schedule',
@@ -207,29 +214,6 @@ tool('gig_stats', {
   };
 });
 
-tool('gig_best_hours', {
-  title: 'Best hours to work',
-  description: 'When the user earns best: $/hr by weekday and hour from their own timed shifts (each shift\'s pay spread over the hours it covered). Returns the best and worst cells with enough history (≥1 h).',
-  inputSchema: {
-    platform: z.enum(['all', 'flex', 'doordash', 'other']).optional(),
-    days: z.number().int().min(0).max(1000).optional().describe('Look-back window in days (default 90; 0 = all history)'),
-    net: z.boolean().optional().describe('Subtract mileage cost (IRS rate) from pay'),
-    top: z.number().int().min(1).max(30).optional().describe('How many best/worst cells (default 8)'),
-  },
-}, ({ platform, days, net, top }) => {
-  const n = top || 8;
-  const heat = store.hourlyHeat({ platform: platform || 'all', days: days ?? 90, net: !!net });
-  const cells = [];
-  heat.cells.forEach((row, dow) => row.forEach((c, hour) => { if (c.rate != null && c.hours >= 1) cells.push({ day: DOW[dow], hour: `${String(hour).padStart(2, '0')}:00`, per_hour: r2(c.rate), hours_of_data: r2(c.hours), shifts: c.shifts }); }));
-  cells.sort((a, b) => b.per_hour - a.per_hour);
-  return {
-    platform: platform || 'all', window_days: days ?? 90, net_of_mileage: !!net,
-    shifts_with_clock_times: heat.timed, shifts_total: heat.total,
-    best: cells.slice(0, n), worst: cells.length > n * 2 ? cells.slice(-n).reverse() : [],
-    note: heat.timed < 5 ? 'Very little timed history — treat this as a hint, not a pattern.' : undefined,
-  };
-});
-
 tool('gig_records', {
   title: 'Underlying records',
   description: 'The raw rows: shifts, plans, other income, expenses or trips, newest first, with optional date range and platform filter. Notes are left out unless include_notes is true.',
@@ -254,10 +238,10 @@ tool('gig_records', {
 
 tool('gig_settings', {
   title: 'Settings and goals',
-  description: 'The rates and goals the app uses: IRS mileage rate, tax set-aside %, fuel price and MPG, minimum $/mile and $/hr, the daily goal and campaign window, and the Flex standard rate.',
+  description: 'The rates and goals the app uses: IRS mileage rate, tax set-aside %, fuel price and MPG, the weekly and monthly income goals, and the Flex standard rate.',
   inputSchema: {},
-}, () => ({ settings: store.getSettings(), campaign: store.CAMPAIGN, flex_standard_rate_per_hour: store.FLEX_RATE }));
+}, () => ({ settings: store.getSettings(), goals: store.getGoals(), flex_standard_rate_per_hour: store.FLEX_RATE }));
 
 // ---- go ----
 await server.connect(new StdioServerTransport());
-console.error('Gig Tracker MCP ready (read-only).');
+console.error('Summit MCP ready (read-only).');

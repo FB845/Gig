@@ -24,9 +24,13 @@ const records = [
   { col: 'settings', id: 'main', data: { mileageRate: 0.7, taxRate: 0.25, fuelPrice: 3.5, mpg: 25, weekStart: 1 } },
   { col: 'shifts', id: 's1', data: { id: 's1', platform: 'flex', date: today, startTime: '06:00', endTime: '09:30', hours: 3.5, gross: 92, tips: 8, miles: 30, jobs: 12, tag: 'Express', notes: 'SECRET-NOTE', createdAt: '2026-01-01T00:00:00Z' } },
   { col: 'shifts', id: 's2', data: { id: 's2', platform: 'doordash', date: yest, startTime: '17:00', endTime: '20:00', hours: 3, gross: 50, tips: 30, miles: 22, jobs: 9, createdAt: '2026-01-01T00:00:00Z' } },
-  { col: 'incomes', id: 'i1', data: { id: 'i1', date: yest, source: 'TraceHaus', payType: 'flat', amount: 300, hours: 0, note: 'invoice 12' } },
+  { col: 'incomes', id: 'i1', data: { id: 'i1', date: yest, source: 'Studio', payType: 'flat', amount: 300, hours: 0, note: 'invoice 12' } },
   { col: 'expenses', id: 'e1', data: { id: 'e1', date: yest, category: 'Tolls', amount: 7.5, note: 'SECRET-EXP' } },
   { col: 'plans', id: 'p1', data: { id: 'p1', date: tom, platform: 'flex', startTime: '09:00', endTime: '12:30', hours: 3.5, tag: 'Local', estimate: 92.75, note: 'SECRET-PLAN', createdAt: '2026-01-01T00:00:00Z' } },
+  { col: 'savings', id: 'g1', data: { id: 'g1', name: 'Big fund', target: 5000, by: day(300), createdAt: '2026-01-01T00:00:00Z' } },
+  { col: 'deposits', id: 'd1', data: { id: 'd1', goalId: 'g1', date: yest, amount: 1250, note: 'SECRET-DEP' } },
+  { col: 'milestones', id: 'm1', data: { id: 'm1', date: day(12), title: 'Send the forms', group: 'Paperwork', done: false } },
+  { col: 'milestones', id: 'm2', data: { id: 'm2', date: yest, title: 'Book the room', group: 'Paperwork', done: true, doneOn: yest } },
   { col: 'shifts', id: 'gone', data: { id: 'gone', platform: 'flex', date: yest, hours: 1, gross: 999 } }, // deleted below
 ];
 
@@ -39,6 +43,7 @@ const enc = (v) => {
   if (Array.isArray(v)) return { arrayValue: { values: v.map(enc) } };
   return { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, enc(x)])) } };
 };
+let denySummit = false;
 const seen = { token: 0, query: 0, bearer: [] };
 const fake = http.createServer((req, res) => {
   let body = '';
@@ -51,7 +56,10 @@ const fake = http.createServer((req, res) => {
     }
     if (req.url.includes('/users/uid1:runQuery')) {
       seen.query++; seen.bearer.push(req.headers.authorization);
-      const rows = records.map((r, i) => ({ document: { name: `projects/p/databases/(default)/documents/users/uid1/records/${r.col}~${r.id}`, fields: { col: enc(r.col), id: enc(r.id), data: enc(r.data), deleted: enc(r.id === 'gone'), ts: { timestampValue: new Date(Date.now() - 60000 + i).toISOString() }, dev: enc('test') } } }));
+      const coll = JSON.parse(body).structuredQuery.from[0].collectionId;
+      if (denySummit && coll === 'summit') return send(403, { error: { message: 'denied' } });
+      const mine = records.filter((r) => (coll === 'summit') === ['savings', 'deposits', 'milestones'].includes(r.col));
+      const rows = mine.map((r, i) => ({ document: { name: `projects/p/databases/(default)/documents/users/uid1/${coll}/${r.col}~${r.id}`, fields: { col: enc(r.col), id: enc(r.id), data: enc(r.data), deleted: enc(r.id === 'gone'), ts: { timestampValue: new Date(Date.now() - 60000 + i).toISOString() }, dev: enc('test') } } }));
       return send(200, rows);
     }
     send(404, { error: { message: 'not found' } });
@@ -79,18 +87,24 @@ const call = async (c, name, args = {}) => {
   return { r, text, json };
 };
 
-console.log('\nGig Tracker MCP');
+console.log('\nSummit MCP');
 const c = await connect({ GIG_TRACKER_KEY: KEY });
 const tools = (await c.listTools()).tools;
-ok(['gig_status', 'gig_week', 'gig_weekly_digest', 'gig_stats', 'gig_best_hours', 'gig_records', 'gig_settings'].every((n) => tools.some((t) => t.name === n)) && tools.length === 7, 'seven tools offered');
+ok(['gig_status', 'gig_week', 'gig_weekly_digest', 'gig_stats', 'gig_summit', 'gig_records', 'gig_settings'].every((n) => tools.some((t) => t.name === n)) && tools.length === 7, 'seven tools offered');
 ok(tools.every((t) => t.annotations?.readOnlyHint === true && t.annotations?.destructiveHint === false), 'every tool is marked read-only');
 ok(/Read-only access/.test(c.getInstructions?.() || ''), 'server instructions explain the data and units');
 
 let t = await call(c, 'gig_status');
-ok(!t.r.isError && t.json.today.earned === 100 && t.json.today.daily_goal === 350 && t.json.today.to_go === 250, 'status: today earned $100 (92 + 8 tips) of $350, $250 to go');
+ok(!t.r.isError && t.json.today.earned === 100 && t.json.week.base_goal === 1000 && t.json.month.base_goal === 4300 && !/daily|per_day|campaign/.test(t.text), 'status: $100 today (92 + 8 tips), $1,000 a week and $4,300 a month, no daily goal anywhere');
 ok(t.json.week.earned >= 100 && t.json.upcoming_plans.length === 1 && t.json.upcoming_plans[0].start === '09:00' && t.json.upcoming_plans[0].estimate === 92.75, 'status: week progress and tomorrow\'s planned block');
+ok(t.json.savings[0].saved === 1250 && t.json.savings[0].left === 3750 && t.json.next_milestones.length === 1 && t.json.next_milestones[0].days_away === 12, 'status: savings goal and the next open milestone');
 ok(!/SECRET/.test(t.text) && t.json.data_as_of, 'status: no notes, and says how fresh the data is');
 ok(seen.token === 1 && seen.bearer[0] === 'Bearer idtok', 'signed in with the key (one token exchange, bearer on the query)');
+
+t = await call(c, 'gig_summit');
+ok(t.json.savings[0].deposits.length === 1 && t.json.milestones.length === 1 && !/SECRET/.test(t.text), 'summit: savings with deposits, open milestones, no notes');
+t = await call(c, 'gig_summit', { include_done: true });
+ok(t.json.milestones.length === 2 && t.json.milestones[0].done_on === yest, 'summit: include_done brings finished ones back');
 
 t = await call(c, 'gig_records', { kind: 'shifts' });
 ok(t.json.matching === 2 && t.json.records[0].date === today && t.json.records[0].per_hour === 28.57 && !t.json.records.some((r) => r.id === 'gone'), 'records: 2 shifts, newest first, deleted ones excluded');
@@ -98,7 +112,7 @@ ok(!/SECRET/.test(t.text), 'records: notes left out by default');
 t = await call(c, 'gig_records', { kind: 'shifts', include_notes: true, platform: 'flex' });
 ok(t.json.matching === 1 && t.json.records[0].notes === 'SECRET-NOTE', 'records: include_notes brings notes back; platform filter works');
 t = await call(c, 'gig_records', { kind: 'incomes' });
-ok(t.json.total_amount === 300 && t.json.records[0].source === 'TraceHaus', 'records: other income with its source');
+ok(t.json.total_amount === 300 && t.json.records[0].source === 'Studio', 'records: other income with its source');
 t = await call(c, 'gig_records', { kind: 'plans' });
 ok(t.json.open_plans_estimate_total === 92.75 && t.json.records[0].status === 'upcoming', 'records: plans with status and open-estimate total');
 
@@ -114,12 +128,16 @@ ok(t.json.days.some((d) => d.date === tom && d.plans.length === 1), 'week: any d
 
 t = await call(c, 'gig_weekly_digest', { week: 'this' });
 ok(t.json.digest.week_complete === false && t.json.digest.previous_weeks.length === 4 && !/SECRET|invoice/.test(t.text), 'digest: this week, four previous weeks, no notes');
-t = await call(c, 'gig_best_hours', { platform: 'flex' });
-ok(t.json.best.some((b) => b.hour === '06:00') && t.json.shifts_with_clock_times === 1 && /Very little/.test(t.json.note), 'best hours: the 06:00–09:30 Flex block shows, with a thin-data caution');
 t = await call(c, 'gig_settings');
-ok(t.json.settings.mileageRate === 0.7 && t.json.campaign.daily === 350 && t.json.flex_standard_rate_per_hour === 26.5, 'settings: rates, goal and the Flex standard rate');
+ok(t.json.settings.mileageRate === 0.7 && t.json.goals.weekly === 1000 && t.json.goals.monthly === 4300 && t.json.flex_standard_rate_per_hour === 26.5, 'settings: rates, goal and the Flex standard rate');
 t = await call(c, 'gig_records', { kind: 'shifts', from: 'yesterday' }).catch((e) => ({ r: { isError: true }, text: String(e) }));
 ok(t.r.isError === true, 'bad input is refused (dates must be YYYY-MM-DD)');
+
+// ---- rules that don't cover the savings collection must not stop income ----
+denySummit = true;
+t = await call(c, 'gig_status');
+ok(!t.r.isError && !t.json.note && t.json.today.earned === 100, 'income still syncs when only the savings collection is refused');
+denySummit = false;
 
 // ---- offline: serve the cached copy and say so ----
 await new Promise((r) => fake.close(r));
@@ -137,5 +155,5 @@ ok(t.r.isError === true && /Copy Raycast key/.test(t.text), 'no key: a clear mes
 await c2.close();
 
 fs.rmSync(cacheDir, { recursive: true, force: true });
-console.log(fails ? `\nGIG MCP: ${fails} FAILED` : '\nGIG MCP: ALL PASSED ✓');
+console.log(fails ? `\nSUMMIT MCP: ${fails} FAILED` : '\nSUMMIT MCP: ALL PASSED ✓');
 process.exit(fails ? 1 : 0);

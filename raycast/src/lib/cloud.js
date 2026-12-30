@@ -148,13 +148,20 @@ export function createCloud({ key, storage, endpoints = {}, deviceId = 'raycast'
     let n = 0;
     for (const [collectionId, tsKey] of [['records', 'lastTs'], ['summit', 'summitTs']]) {
       const since = new Date(Math.max(0, (cache[tsKey] || 0) - SKEW_MS)).toISOString();
-      const rows = await api(`${DB}/users/${t.uid}:runQuery`, {
-        structuredQuery: {
-          from: [{ collectionId }],
-          where: { fieldFilter: { field: { fieldPath: 'ts' }, op: 'GREATER_THAN', value: { timestampValue: since } } },
-          orderBy: [{ field: { fieldPath: 'ts' }, direction: 'ASCENDING' }],
-        },
-      });
+      let rows;
+      try {
+        rows = await api(`${DB}/users/${t.uid}:runQuery`, {
+          structuredQuery: {
+            from: [{ collectionId }],
+            where: { fieldFilter: { field: { fieldPath: 'ts' }, op: 'GREATER_THAN', value: { timestampValue: since } } },
+            orderBy: [{ field: { fieldPath: 'ts' }, direction: 'ASCENDING' }],
+          },
+        });
+      } catch (e) {
+        // Income must sync even where the rules don't cover the newer collection.
+        if (collectionId !== 'summit' || !/Permission denied/.test(e.message)) throw e;
+        continue;
+      }
       for (const row of rows) {
         if (!row.document) continue;
         const r = decFields(row.document.fields);
