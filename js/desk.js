@@ -1,5 +1,4 @@
-// desk.js — the desktop Plan desk: a week timetable you plan on by dragging,
-// with "fill the gap" suggestions for the weekly goal.
+// desk.js — the desktop Plan desk: a week timetable you plan on by dragging.
 //
 // Plans are ordinary planner records (store.addPlan/updatePlan), so the phone's
 // Log, Plan list, the Goals view and cloud sync all see the same blocks. Logged
@@ -49,15 +48,6 @@ export function initDesk(ctx) {
     if (chip) select(chip.dataset.kind, chip.dataset.id);
   });
 
-  $('#desk-sugg').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-add]');
-    if (b) addSuggestion(Number(b.dataset.add));
-  });
-  $('#desk-sugg').addEventListener('mouseover', (e) => { const r = e.target.closest('[data-sugg]'); if (r) preview(Number(r.dataset.sugg)); });
-  $('#desk-sugg').addEventListener('mouseleave', () => preview(null));
-  $('#desk-sugg').addEventListener('focusin', (e) => { const r = e.target.closest('[data-sugg]'); if (r) preview(Number(r.dataset.sugg)); });
-  $('#desk-sugg').addEventListener('focusout', () => preview(null));
-
   const insp = $('#desk-inspector');
   insp.addEventListener('change', onInspectorChange);
   insp.addEventListener('click', onInspectorClick);
@@ -72,11 +62,10 @@ function goWeek(n) { st.week = addDays(st.week, 7 * n); st.sel = null; renderDes
 // ---------------------------------------------------------------------------
 function buildCache() {
   const heats = Object.fromEntries(PLATS.map((p) => [p, store.estimateHeat(p)]));
-  const all = store.estimateHeat('all');
   const counts = {};
   for (const s of store.getShifts()) counts[s.platform] = (counts[s.platform] || 0) + 1;
   const usual = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0] || 'flex';
-  return { heats, all, usual };
+  return { heats, usual };
 }
 
 // Expected pay for a slot: Flex at the standard block rate, else none.
@@ -159,7 +148,6 @@ export function renderDesk() {
 
   renderGoal(wk, today);
   renderGrid(wk, items, today);
-  renderSuggestions(wk, today);
   renderInspector(items);
 }
 
@@ -231,76 +219,9 @@ function blockHTML(it, date) {
   </div>`;
 }
 
-// ---------------------------------------------------------------------------
-// Fill the gap
-// ---------------------------------------------------------------------------
-let suggs = [];
-function renderSuggestions(wk, today) {
-  const host = $('#desk-sugg');
-  const line = $('#desk-gap-line');
-  if (wk.end < today) { suggs = []; host.innerHTML = '<li class="empty">This week is over.</li>'; line.textContent = ''; return; }
-  suggs = store.suggestSlots(wk.start);
-  const heatTimed = st.cache.all.timed;
-  if (!suggs.length) {
-    host.innerHTML = `<li class="empty">${heatTimed ? 'No open slots with enough history this week.' : 'Log shifts with start and finish times and suggestions will show up here.'}</li>`;
-  } else {
-    host.innerHTML = suggs.map((s, i) => {
-      const dow = dowOf(s.date);
-      return `<li class="d-sugg" data-sugg="${i}" tabindex="-1">
-        <span class="ds-main">
-          <b>${DOW_EN[dow]} ${s.startTime}–${s.endTime}</b>
-          <span class="muted">${PNAME[s.platform]}, ${C.fmtMoney(s.rate)}/hr over ${s.shifts} shift${s.shifts === 1 ? '' : 's'}${s.freeDay ? ', uses a free day' : ''}</span>
-        </span>
-        <span class="ds-act"><b class="ds-est">+${C.fmtMoney0(s.estimate)}</b><button type="button" class="btn small ds-add" data-add="${i}" aria-label="Add ${DOW_EN[dow]} ${s.startTime} to ${s.endTime} ${PNAME[s.platform]}">Add</button></span>
-      </li>`;
-    }).join('');
-  }
-  line.textContent = gapLine(wk);
-  line.className = 'd-gap ' + (wk.shortfall ? 'muted' : 'ok');
-  line.dataset.base = line.textContent;
-}
-
-function gapLine(wk) {
-  if (!wk.shortfall) {
-    const offs = wk.daysOff.map((d) => DOW_EN[dowOf(d)]).join(' and ');
-    return `Goal covered${offs ? `, with ${offs} off` : ''}.`;
-  }
-  if (!suggs.length) return `${C.fmtMoney0(wk.shortfall)} still to plan.`;
-  const pick = (list) => { let acc = 0; const out = []; for (const s of list) { if (acc >= wk.shortfall) break; acc += s.estimate; out.push(s); } return { acc, out }; };
-  const keep = pick(suggs.filter((s) => !s.freeDay));
-  const any = pick(suggs);
-  const names = (xs) => xs.map((s) => `${DOW_EN[dowOf(s.date)]} ${s.startTime}`).join(', ');
-  if (keep.acc >= wk.shortfall) return `${names(keep.out)} cover the ${C.fmtMoney0(wk.shortfall)} gap${suggs.some((s) => s.freeDay) ? ' and keep your free day' : ''}.`;
-  if (any.acc >= wk.shortfall) return `${names(any.out)} cover the ${C.fmtMoney0(wk.shortfall)} gap (uses a free day).`;
-  return `Every suggestion still leaves ${C.fmtMoney0(wk.shortfall - any.acc)}. Extend a block or add a longer one.`;
-}
-
-function preview(i) {
-  $$('.d-ghost.pv', $('#desk-grid')).forEach((g) => g.remove());
-  const line = $('#desk-gap-line');
-  if (i == null || !suggs[i]) { if (line.dataset.base != null) line.textContent = line.dataset.base; return; }
-  const s = suggs[i];
-  const col = $(`.dcol[data-date="${s.date}"]`);
-  if (!col) return;
-  const sp = store.spanOf(s);
-  col.insertAdjacentHTML('beforeend', ghostHTML('pv', sp[0], sp[1], `+${C.fmtMoney0(s.estimate)}`));
-  const wk = store.deskWeek(st.week);
-  line.textContent = `This brings the week to ${C.fmtMoney0(wk.projected + s.estimate)}${wk.projected + s.estimate >= wk.goal ? ', enough for the goal' : `, ${C.fmtMoney0(wk.goal - wk.projected - s.estimate)} short`}.`;
-}
-
 function ghostHTML(cls, s, e, text) {
   const [h0] = st.range;
   return `<div class="d-ghost ${cls}" style="top:${(s / 60 - h0) * ROW + 1}px;height:${Math.max(14, ((e - s) / 60) * ROW - 3)}px" aria-hidden="true"><span class="db-time">${hm(s)}–${hm(e)}</span><span class="db-amt">${text}</span></div>`;
-}
-
-function addSuggestion(i) {
-  const s = suggs[i];
-  if (!s) return;
-  const p = store.addPlan({ date: s.date, platform: s.platform, startTime: s.startTime, endTime: s.endTime, estimate: s.estimate });
-  pushUndo({ type: 'add', ids: [p.id] });
-  st.sel = { kind: 'plan', id: p.id };
-  renderDesk();
-  C.toast(`Planned ${DOW_EN[dowOf(s.date)]} ${s.startTime}–${s.endTime}, +${C.fmtMoney0(s.estimate)}`);
 }
 
 // ---------------------------------------------------------------------------

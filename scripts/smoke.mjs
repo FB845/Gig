@@ -696,7 +696,7 @@ try {
   await page.evaluate(async () => {
     const s = await import('./js/store.js');
     s.clearAll();
-    const d = new Date(); d.setDate(d.getDate() - 3);
+    const d = new Date(); d.setDate(d.getDate() - 10);
     s.addShift({ platform: 'doordash', date: s.isoDate(d), gross: 100, tips: 0, hours: 4 }); // → $25/hr
   });
   await page.reload({ waitUntil: 'networkidle' });
@@ -1047,7 +1047,7 @@ try {
   ok(sg.first > 0 && sg.again === 0, `copy last week: ${sg.first} blocks copied, re-copy skips overlaps`);
   ok(sg.nextKinds.join(',') === 'doordash,flex' && sg.nextTimes.includes('2026-10-05 06:00') && sg.nextTimes.includes('2026-10-08 17:00'), 'copy brings timed shifts as plans + open plans, same weekday & time');
 
-  console.log('\n28) Planning desk UI (desktop): drag, keys, suggestions, undo');
+  console.log('\n28) Planning desk UI (desktop): drag, keys, undo');
   {
     const dctx = await newCtx({ width: 1440, height: 1000 });
     const desk = await dctx.newPage();
@@ -1136,14 +1136,8 @@ try {
     ps = await plans();
     ok(ps.length === 1 && ps[0].e === '21:00' && ps[0].est !== 150, `⌘Z undoes the last two changes (back to ${ps[0].s}–${ps[0].e}, $${ps[0].est})`);
 
-    // Suggestions: add the top one.
-    const before = ps.length;
-    ok(await desk.locator('#desk-sugg .d-sugg').count() > 0, 'fill-the-gap lists suggestions');
-    await desk.locator('#desk-sugg .d-sugg').first().hover();
-    ok(await desk.locator('.d-ghost.pv').count() === 1 && /This brings the week to/.test(await desk.locator('#desk-gap-line').innerText()), 'hovering a suggestion previews it on the grid + new total');
-    await desk.locator('#desk-sugg [data-add]').first().click();
-    await desk.waitForTimeout(150);
-    ok((await plans()).length === before + 1, '+ Add puts the suggestion on the plan');
+    // The side column holds only the selected block.
+    ok(await desk.locator('.desk-side > .card').count() === 1 && await desk.locator('.desk-side #desk-inspector').isVisible() && !/Fill the gap/i.test(await desk.locator('#view-desk').innerText()), 'side column: selected block only, no fill-the-gap panel');
 
     // Keys: N adds a block, Delete removes the selected one, ⌘D duplicates.
     const n0 = (await plans()).length;
@@ -1157,7 +1151,7 @@ try {
     // Copy last week into the week after.
     await desk.keyboard.press('ArrowRight'); await desk.waitForTimeout(100);
     await desk.locator('#desk-copy').click(); await desk.waitForTimeout(150);
-    ok(await desk.locator('.dblk.k-plan').count() >= 3, 'copy last week fills the next week');
+    ok(await desk.locator('.dblk.k-plan').count() >= 2, 'copy last week fills the next week');
 
     ok(derr.length === 0, 'desk: no page errors' + (derr.length ? ': ' + derr.join(' | ') : ''));
     await dctx.close();

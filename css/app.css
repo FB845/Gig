@@ -55,7 +55,7 @@ button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 
 /* Money and headings share the wide face; figures line up in columns. */
-h1, h2, .hero-amt, .goal-amt, .stat dd, .head-val, .rec-amount, .hb-amt, .save-amt, .hw-amt, .due-time, .d-hamt, .db-amt, .ds-est, .desk-week b, .side-brand b, .di-when {
+h1, h2, .hero-amt, .goal-amt, .stat dd, .head-val, .rec-amount, .hb-amt, .save-amt, .hw-amt, .due-time, .d-hamt, .db-amt, .desk-week b, .side-brand b, .di-when {
   font-family: var(--display); font-variant-numeric: tabular-nums; color: var(--fg);
 }
 
@@ -416,12 +416,6 @@ button.rec-main:hover .rec-title { text-decoration: underline; text-underline-of
 .lg-plan { border-style: dashed !important; }
 .lg-log { background: var(--line2); }
 .lg-warn { border-color: var(--hold) !important; border-width: 2px !important; }
-.d-sugg { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line); }
-.ds-main { display: grid; min-width: 0; }
-.ds-main .muted { font-size: 14px; }
-.ds-act { display: flex; align-items: center; gap: 10px; }
-.d-gap { margin-top: 12px; font-size: 14px; }
-.d-gap.ok { color: var(--go); }
 .desk-insp { display: grid; gap: 12px; }
 .desk-insp .card-head { margin: 0; }
 .di-when { font-size: 18px; font-weight: 600; }
