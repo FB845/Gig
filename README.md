@@ -54,8 +54,7 @@ unless you switch on cloud sync with your own Firebase project.
 - When a planned block has started and isn't logged, the app asks: log it, later,
   or didn't work it.
 - **Plan desk** (desktop): a week you plan with the mouse. Drag to add, move and
-  resize. **Fill the gap** suggests open slots from your last 90 days. Keys: N new,
-  ←/→ week, Del delete, ⌘D duplicate, ⌘Z undo.
+  resize. Keys: N new, ←/→ week, Del delete, ⌘D duplicate, ⌘Z undo.
 
 **Trends and tax**
 
