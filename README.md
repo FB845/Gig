@@ -215,7 +215,7 @@ scripts/                tests, screenshots, icon generator
 npm test                      # headless run through the whole app
 node scripts/sync-test.mjs    # two devices against the Firebase emulators
 npm run shots                 # pictures of every screen with made-up data
-npm run icons                 # icons/logo.svg → app and Raycast icons
+npm run icons                 # icons/summit.svg → app and Raycast icons
 cd raycast && npm test        # every Raycast command
 cd mcp && npm test            # the Claude connection and the bridge
 ```

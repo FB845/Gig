@@ -47,7 +47,8 @@ const td = render("today", <Today />);
 check("where I stand: today, week, month, savings, milestones", td, ["$260.00", "22:00–23:30", "This week: earned", "This month: earned", `of ${usd(goals.goal)}`, "Big fund", "a month to make", "Send the forms", "Mark Done"]);
 if (/Already handled/.test(mb + td)) { console.log("  ✗ a finished milestone is still listed"); fails++; }
 const wk = render("week", <Week />);
-check("week: goal row, fill-the-gap suggestions, day sections with blocks", wk, ["Weekly goal", "Fill the gap", /past shifts/, ", today", "06:00–09:30", "Logged", "Planned"]);
+check("week: goal row, day sections with blocks", wk, ["Weekly goal", ", today", "06:00–09:30", "Logged", "Planned"]);
+if (/Fill the gap|past shifts/.test(wk)) { console.log("  ✗ week still suggests open slots"); fails++; }
 if (/350|[\u3040-\u30ff\u4e00-\u9fff]/.test((mb + td + wk).replace(/\$[\d,]+/g, ""))) { console.log("  ✗ leftovers from the old design"); fails++; }
 const ls = render("log shift", <LogShift launchContext={{ planId: p1.id }} />);
 check("log shift (from a plan): prefilled form", ls, ["Log Planned Block", 'data-value="doordash"', 'data-value="22:00"', "est $45", "Base pay"]);

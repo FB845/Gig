@@ -51,8 +51,9 @@ export function initTime24(root = document) {
     if (!isT24(el)) return;
     el.dataset.prev = el.value;
     // Tap → type straight over the old time.
-    // (Skipped if typing already began, so a fast first keystroke isn't lost.)
-    setTimeout(() => { if (el.value === el.dataset.prev) { try { el.select(); } catch { /* ignore */ } } }, 0);
+    // (Skipped if typing already began, so a fast first keystroke isn't lost, or
+    // if the field was already left: select() would pull the cursor back to it.)
+    setTimeout(() => { if (document.activeElement === el && el.value === el.dataset.prev) { try { el.select(); } catch { /* ignore */ } } }, 0);
   });
 
   // Capture phase: runs before the app's own listeners on the field.
