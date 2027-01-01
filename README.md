@@ -55,6 +55,9 @@ unless you switch on cloud sync with your own Firebase project.
   or didn't work it.
 - **Plan desk** (desktop): a week you plan with the mouse. Drag to add, move and
   resize. Keys: N new, ←/→ week, Del delete, ⌘D duplicate, ⌘Z undo.
+- **Google Calendar**: planned blocks with a start and finish time show up in a
+  "Summit" calendar, updated every 10 minutes. One way, from the app to Google.
+  Needs cloud sync. Set it up once in Settings → Google Calendar.
 
 **Trends and tax**
 
@@ -202,7 +205,8 @@ js/sync.js              optional Firebase cloud sync
 js/firebase-config.js   your Firebase web config (null = paste it in Settings)
 firebase/               Firestore security rules and emulator config
 fonts/                  Archivo and IBM Plex Sans, with their licences
-icons/                  logo.svg and glyph.svg, turned into PNGs by `npm run icons`
+icons/                  summit.svg and glyph.svg, turned into PNGs by `npm run icons`
+calendar/               Apps Script that exports planned blocks to Google Calendar
 sw.js                   offline service worker
 raycast/                Raycast extension
 mcp/                    read-only MCP server for Claude, and bridge.mjs
@@ -216,6 +220,7 @@ npm test                      # headless run through the whole app
 node scripts/sync-test.mjs    # two devices against the Firebase emulators
 npm run shots                 # pictures of every screen with made-up data
 npm run icons                 # icons/summit.svg → app and Raycast icons
+node scripts/calendar-test.mjs  # the Google Calendar export
 cd raycast && npm test        # every Raycast command
 cd mcp && npm test            # the Claude connection and the bridge
 ```

@@ -325,7 +325,9 @@ button.rec-main:hover .rec-title { text-decoration: underline; text-underline-of
 .sync-key { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
 .sync-key p { margin-top: 8px; }
 .sync-guide { font-size: 14px; }
-.sync-guide ol { margin: 0; padding-left: 20px; }
+.sync-guide ol, .steps { margin: 0; padding-left: 20px; }
+.steps { display: grid; gap: 12px; margin: 12px 0; }
+.steps .btn-row { margin-top: 8px; }
 .sync-rules { padding: 10px; background: var(--panel2); overflow-x: auto; }
 .cf-row { display: flex; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); cursor: pointer; }
 .cf-row input { width: 20px; height: 20px; flex: none; margin: 2px 0 0; accent-color: var(--fg); }
