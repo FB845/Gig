@@ -4,7 +4,7 @@
 // single reload always gets the latest version when you're online, falling back
 // to cache when offline. CACHE-FIRST for static images/icons (they rarely change
 // and this keeps things fast). Bump CACHE on every release to purge old files.
-const CACHE = 'gig-tracker-v38';
+const CACHE = 'gig-tracker-v39';
 const ASSETS = [
   './',
   './index.html',
@@ -18,11 +18,11 @@ const ASSETS = [
   './fonts/Archivo-wide-latin.woff2',
   './fonts/IBMPlexSans-latin.woff2',
   './manifest.webmanifest',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/apple-touch-icon.png',
-  './icons/favicon-32.png',
-  './icons/logo.svg',
+  './icons/summit-192.png',
+  './icons/summit-512.png',
+  './icons/summit-180.png',
+  './icons/summit-32.png',
+  './icons/summit.svg',
 ];
 
 self.addEventListener('install', (e) => {

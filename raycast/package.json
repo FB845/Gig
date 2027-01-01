@@ -44,7 +44,7 @@
       "name": "week",
       "title": "Week Plan",
       "subtitle": "Summit",
-      "description": "This week's blocks by day and the best open slots to fill the gap.",
+      "description": "The weekly goal and each day's planned and logged blocks, from last week to two weeks out.",
       "mode": "view"
     }
   ],

@@ -1,4 +1,4 @@
-// Render the logo (icons/logo.svg, glyph icons/glyph.svg) to every PNG the app
+// Render the logo (icons/summit.svg, glyph icons/glyph.svg) to every PNG the app
 // and the Raycast extension need, with the pre-installed Chromium.
 //   node scripts/make-icons.mjs
 import fs from 'node:fs';
@@ -8,18 +8,18 @@ import { chromium } from 'playwright-core';
 import { CHROME } from './browser.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const logo = fs.readFileSync(path.join(root, 'icons/logo.svg'), 'utf8');
+const logo = fs.readFileSync(path.join(root, 'icons/summit.svg'), 'utf8');
 const glyph = fs.readFileSync(path.join(root, 'icons/glyph.svg'), 'utf8');
 
 // file, pixels, corner rounding (0 is square and full bleed), and content scale:
 // maskable icons keep the mark in the middle 80%.
 const JOBS = [
-  ['icons/icon-512.png', 512, 0.2237, 1],
-  ['icons/icon-192.png', 192, 0.2237, 1],
-  ['icons/icon-maskable-512.png', 512, 0, 0.8],
-  ['icons/icon-maskable-192.png', 192, 0, 0.8],
-  ['icons/apple-touch-icon.png', 180, 0, 1],
-  ['icons/favicon-32.png', 32, 0.18, 1],
+  ['icons/summit-512.png', 512, 0.2237, 1],
+  ['icons/summit-192.png', 192, 0.2237, 1],
+  ['icons/summit-maskable-512.png', 512, 0, 0.8],
+  ['icons/summit-maskable-192.png', 192, 0, 0.8],
+  ['icons/summit-180.png', 180, 0, 1],
+  ['icons/summit-32.png', 32, 0.18, 1],
   ['raycast/assets/icon.png', 512, 0.2237, 1],
 ];
 

@@ -1,5 +1,5 @@
-// Copy the app's data model into the extension, so Raycast computes goals,
-// estimates and suggestions with exactly the same code as the app.
+// Copy the app's data model into the extension, so Raycast computes goals
+// and estimates with exactly the same code as the app.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

@@ -9,7 +9,7 @@ the Summit app through your own Firebase cloud sync.
 | **Where I Stand** | The same as a list: today's plans (Log It / Delete), the week, the month, savings, and milestones you can mark done. |
 | **Log Income or Shift** | A gig shift (Flex, DoorDash, other) or any other income. Fuel is added from miles ÷ MPG, exactly like the app. |
 | **Plan Block** | Plan a work block or expected income, with overlap and weekly goal checks. Flex blocks are estimated at the standard $26.50/hr. |
-| **Week Plan** | Last, this and the next two weeks by day, the weekly goal, and **Fill the gap**: the best open slots from your last 90 days, one ⏎ to add. |
+| **Week Plan** | Last, this and the next two weeks by day: the weekly goal, then each day's planned and logged blocks. Log or delete a plan from the list. |
 
 Raycast has no desktop widgets; its menu-bar command is the always-visible
 "widget". ⌘ Open Planning Desk jumps to the app's desktop planner.
@@ -52,7 +52,7 @@ invalidate keys already copied).
 ## How it works
 
 - `src/lib/store.js` is **copied from the app** (`../js/store.js`) before every
-  dev/build, so goals, estimates and suggestions use exactly the app's code.
+  dev/build, so goals and estimates use exactly the app's code.
 - `src/lib/cloud.js` syncs over Firebase REST with the same record layout as
   the app (`users/{uid}/records/{type}~{id}`, and `users/{uid}/summit/…` for savings
   goals and milestones): opens instantly from a local

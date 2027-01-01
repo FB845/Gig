@@ -27,7 +27,6 @@ export default function Command() {
   const start = addDays(store, thisWeek, 7 * Number(offset));
   const wk = store.deskWeek(start);
   const today = store.todayISO();
-  const suggs = wk.end >= today ? store.suggestSlots(start) : [];
   const status = wk.shortfall ? `short ${money0(wk.shortfall)}` : `goal covered${wk.metOn ? ` ${DOW[dowOf(wk.metOn)]}` : ""}`;
 
   const common = (
@@ -68,34 +67,6 @@ export default function Command() {
           actions={<ActionPanel>{common}</ActionPanel>}
         />
       </List.Section>
-
-      {suggs.length ? (
-        <List.Section title="Fill the gap" subtitle="best open slots from your last 90 days">
-          {suggs.map((sg: any, i: number) => (
-            <List.Item
-              key={`s${i}`}
-              icon={{ source: Icon.PlusCircle, tintColor: Color.Blue }}
-              title={`${DOW[dowOf(sg.date)]} ${sg.startTime}–${sg.endTime}`}
-              subtitle={`${PLATFORM_NAME[sg.platform]}, ${money(sg.rate)}/hr over ${sg.shifts} past shifts`}
-              accessories={[...(sg.freeDay ? [{ tag: { value: "free day", color: Color.Yellow } }] : []), { text: `+${money0(sg.estimate)}` }]}
-              actions={
-                <ActionPanel>
-                  <Action
-                    title="Add to Plan"
-                    icon={Icon.Plus}
-                    onAction={async () => {
-                      await mutate((st: any) => st.addPlan({ date: sg.date, platform: sg.platform, startTime: sg.startTime, endTime: sg.endTime, estimate: sg.estimate }));
-                      await showToast({ style: Toast.Style.Success, title: `Planned ${DOW[dowOf(sg.date)]} ${sg.startTime}–${sg.endTime}`, message: `+${money0(sg.estimate)}` });
-                    }}
-                  />
-                  <Action.Push title="Adjust and Plan…" icon={Icon.Pencil} target={<PlanBlockForm date={sg.date} start={sg.startTime} end={sg.endTime} platform={sg.platform} />} />
-                  {common}
-                </ActionPanel>
-              }
-            />
-          ))}
-        </List.Section>
-      ) : null}
 
       {wk.days.map((day: any) => {
         const items = (byDay.get(day.date) || []).sort((a, b) => (a.start || "99").localeCompare(b.start || "99"));
