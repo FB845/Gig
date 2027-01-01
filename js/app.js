@@ -1327,6 +1327,20 @@ function initSyncUI() {
     try { await navigator.clipboard.writeText(key); toast('Key copied. Treat it like a password'); }
     catch { window.prompt('Copy your connection key (keep it private):', key); }
   });
+  // The Apps Script that exports plans to Google Calendar, with the key filled in.
+  // Loaded ahead of the tap: copying has to happen inside it.
+  let calScript = '';
+  const loadCalScript = async () => {
+    if (calScript) return;
+    try { const r = await fetch('./calendar/summit-calendar.js'); if (r.ok) calScript = await r.text(); } catch { /* offline: the next try loads it */ }
+  };
+  $('#gcal-copy').addEventListener('click', async () => {
+    const key = sync.getConnectionKey();
+    if (!key) { toast('Sign in to cloud sync first'); return; }
+    if (!calScript) { await loadCalScript(); toast(calScript ? 'Ready. Tap Copy script again' : 'Couldn’t load the script. Check your connection'); return; }
+    try { await navigator.clipboard.writeText(calScript.replace('PASTE_YOUR_KEY', key)); toast('Script copied. It has your key, so don’t share it'); }
+    catch { toast('Couldn’t copy. Allow clipboard access and try again'); }
+  });
   $('#sync-signout').addEventListener('click', async () => { try { await sync.signOutSync(); toast('Signed out of sync'); } catch { /* ignore */ } });
 
   const STATUS = { idle: 'Signed out', loading: 'Connecting…', syncing: 'Syncing…', synced: 'Synced', offline: 'Offline. It will sync when you’re back online.', error: 'Error' };
@@ -1344,6 +1358,8 @@ function initSyncUI() {
     $('#sync-config-field').classList.toggle('hidden', st.configured);
     $('#sync-auth').classList.toggle('hidden', !st.configured || st.signedIn);
     $('#sync-account').classList.toggle('hidden', !st.signedIn);
+    $('#gcal-card').classList.toggle('hidden', !st.signedIn);
+    if (st.signedIn) loadCalScript();
     $('#sync-change-wrap').classList.toggle('hidden', st.builtIn);
     $('#sync-account-email').textContent = st.email || '';
     $('#sync-status-text').textContent = (STATUS[st.status] || '') + (st.lastSync && st.status === 'synced' ? ` at ${hhmm(st.lastSync)}` : '');

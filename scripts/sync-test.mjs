@@ -14,6 +14,7 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { CHROME } from './browser.mjs';
+import { appsScript } from './fake-apps-script.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.woff2': 'font/woff2' };
@@ -270,6 +271,38 @@ try {
     const fresh = createCloud({ key, storage: { get: async () => undefined, set: async () => {} }, endpoints: { auth: 'http://localhost:9099', firestore: 'http://localhost:8080' } });
     const { written: w4 } = await fresh.mutate((s) => s.addExpense({ date: today, category: 'Parking', amount: 3, note: 'fresh raycast' }));
     ok(w4 === 1 && await waitFor(desk, (s) => s.getExpenses().some((e) => e.note === 'fresh raycast') && s.getShifts().length === 3, null, 'fresh'), 'a fresh install syncs first — writes only its own expense, deletes nothing');
+  }
+
+  console.log('\n12) Google Calendar export: the script from Settings, against these records');
+  {
+    await desk.ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
+    await desk.page.locator('.snav[data-view=settings]').click();
+    await desk.page.locator('#gcal-copy').click();
+    await sleep(300);
+    if (process.env.SHOTS) await desk.page.locator('#gcal-card').screenshot({ path: `${process.env.SHOTS}/gcal.png` });
+    const code = await desk.page.evaluate(() => navigator.clipboard.readText());
+    ok(/const KEY = 'gt1\.[\w-]+';/.test(code) && !code.includes('PASTE_YOUR_KEY'), 'Copy script gives the script with this account\'s key');
+    // Apps Script fetches synchronously, so curl stands in for UrlFetchApp.
+    const fetchSync = (url, o) => {
+      const local = url.replace('https://securetoken.googleapis.com', 'http://localhost:9099/securetoken.googleapis.com').replace('https://firestore.googleapis.com', 'http://localhost:8080');
+      const args = ['-s', '--noproxy', 'localhost', '-w', '\n%{http_code}', '-X', 'POST', local];
+      if (typeof o.payload === 'string') args.push('-H', `Content-Type: ${o.contentType}`, '--data-raw', o.payload);
+      else for (const [k, v] of Object.entries(o.payload)) args.push('--data-urlencode', `${k}=${v}`);
+      for (const [k, v] of Object.entries(o.headers || {})) args.push('-H', `${k}: ${v}`);
+      const res = execFileSync('curl', args).toString(), cut = res.lastIndexOf('\n');
+      return { status: Number(res.slice(cut + 1)), body: res.slice(0, cut) };
+    };
+    const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    const id = await desk.s((s, date) => s.addPlan({ date, platform: 'flex', startTime: '08:00', endTime: '11:30', estimate: 92.75, tag: 'Rapid', note: 'for the calendar' }).id, day(3));
+    await waitFor(phone, (s, i) => s.getPlans().some((p) => p.id === i), id, 'plan in the cloud');
+    const g = appsScript(code, { fetch: fetchSync });
+    const titles = () => g.summit().events.map((e) => e.title).sort();
+    g.run('setup');
+    ok(titles().includes('Amazon Flex, Rapid') && titles().length === 2, `planned blocks reach the calendar, logged shifts and older plans don't (${titles().join(' / ')})`);
+    await phone.s((s, i) => s.deletePlan(i), id);
+    await waitFor(desk, (s, i) => !s.getPlans().some((p) => p.id === i), id, 'plan delete');
+    g.run('sync');
+    ok(!titles().includes('Amazon Flex, Rapid') && titles().length === 1, 'deleting one on the phone takes it off the calendar');
   }
 
   console.log('\n10) Final state identical on both devices');

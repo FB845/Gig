@@ -52,6 +52,7 @@ try {
   ok(await page.title() === 'Summit' && await page.locator('#screen-title').innerText() === 'Home', 'app title and screen title render');
   ok(await page.locator('#view-dashboard.active').count() === 1, 'Home is the default view');
   ok(await page.locator('#update-banner.hidden').count() === 1, 'update banner present and hidden by default');
+  ok(await page.locator('#gcal-card.hidden').count() === 1, 'Google Calendar setup stays hidden until you sign in');
 
   console.log('\n2) Log a shift via the form');
   await page.locator('.tab[data-view=log]').click();

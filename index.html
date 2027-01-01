@@ -476,6 +476,19 @@ service cloud.firestore {
         <p class="note err hidden" id="sync-error" role="alert"></p>
       </div>
 
+      <div class="card hidden" id="gcal-card">
+        <div class="card-head"><h2>Google Calendar</h2></div>
+        <p class="muted">Your planned blocks can show up in a “Summit” calendar in Google Calendar, updated every 10 minutes. It only goes one way: change a block here and the calendar follows.</p>
+        <p class="muted">A small script in your own Google account does the copying. Set it up once, on a computer:</p>
+        <ol class="steps">
+          <li>Copy the script. Your key is already in it, so don’t share it.
+            <div class="btn-row"><button type="button" class="btn" id="gcal-copy">Copy script</button></div></li>
+          <li>Open <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">a new Apps Script project</a> with the Google account whose calendar you use. Replace everything in the editor with the script, then save.</li>
+          <li>Choose <b>setup</b> next to Run, then press <b>Run</b> and allow access. Google warns that the app isn’t verified because it’s your own script: choose <b>Advanced</b>, then <b>Go to</b> your project.</li>
+        </ol>
+        <p class="muted small">To stop it, choose <b>stop</b> in the same menu and press Run.</p>
+      </div>
+
       <div class="card" id="vision-card">
         <div class="card-head"><h2>Claude</h2><span class="pill" id="vision-pill">Off</span></div>
         <p class="muted">Add your Anthropic API key to turn on Claude features. What Claude reads is sent to Anthropic and billed to your account, about two cents each, and only when you tap a button. The key stays on this device and isn't synced or backed up.</p>
@@ -509,7 +522,7 @@ service cloud.firestore {
         <button type="button" class="btn primary hidden" id="install-btn">Install app</button>
       </div>
 
-      <p class="version muted small">Summit, version 39</p>
+      <p class="version muted small">Summit, version 40</p>
     </section>
   </main>
 
